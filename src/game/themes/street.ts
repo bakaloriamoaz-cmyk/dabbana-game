@@ -21,6 +21,14 @@ import {
 
 const OUT = "#1a0a06";
 const PLASTER = ["#e8d9b4", "#dfc89a", "#cdb885", "#d4c090"];
+// Obstacle wall paint, one row per palette (changes every 10 points like the other themes).
+const WALLS = [
+  PLASTER,
+  ["#e3b8a0", "#d9a78c", "#cf9a80", "#dcae92"],
+  ["#b4cdd0", "#a3c0c6", "#94b3ba", "#abc7ca"],
+  ["#bccb98", "#adbf88", "#9fb27a", "#b5c590"],
+];
+const REBAR = 10; // the bare rods at the tip of an obstacle; they count as solid
 const BRICK = ["#b34040", "#a03030", "#c05050"];
 const POSTER_COLS = ["#fff8e0", "#e8f4ff", "#fff0e0"];
 const POSTER_LINES: string[][] = [
@@ -33,12 +41,18 @@ const POSTER_LINES: string[][] = [
 ];
 const GRAFFITI = ["يا رب", "الشارع\nبيجمعنا ♥", "حلوة\nيا بلدي", "دروس\nخصوصية"];
 
+/** Concrete block with bare rebar at its end. tipY is the end of the rods, baseY the buried end. */
 function pillarPoints(x: number, tipY: number, baseY: number): number[][] {
   const w = PILLAR_W;
+  const wall = tipY + (baseY > tipY ? REBAR : -REBAR);
   return [
     [x, baseY],
-    [x, tipY],
-    [x + w, tipY],
+    [x, wall],
+    [x + 8, wall],
+    [x + 8, tipY],
+    [x + w - 8, tipY],
+    [x + w - 8, wall],
+    [x + w, wall],
     [x + w, baseY],
   ];
 }
@@ -293,37 +307,51 @@ export function createStreetTheme(): Theme {
   };
 
   // ── Obstacle pillars ──
-  const drawPillar = (c: CanvasRenderingContext2D, px: number, tipY: number, baseY: number, pid: number, _v: View) => {
-    const isDown = baseY > tipY;
-    const minY = Math.min(tipY, baseY);
-    const height = Math.abs(baseY - tipY);
+  const drawPillar = (c: CanvasRenderingContext2D, px: number, tipY: number, baseY: number, pid: number, pal: number) => {
+    const isBottom = baseY > tipY; // standing on the ground (otherwise it hangs from the top)
+    const wallTip = tipY + (isBottom ? REBAR : -REBAR);
+    const minY = Math.min(wallTip, baseY);
+    const height = Math.abs(baseY - wallTip);
     const pc = pid % PLASTER.length;
+
+    // Rebar sticking out into the gap, exactly up to tipY
+    c.strokeStyle = "#6a7a7a"; c.lineWidth = 2; c.lineCap = "butt";
+    c.beginPath();
+    [px + 10, px + PILLAR_W / 2, px + PILLAR_W - 10].forEach((rx, i) => {
+      const len = REBAR - ((pid + i) % 3) * 1.5;
+      c.moveTo(rx, wallTip); c.lineTo(rx, wallTip + (isBottom ? -len : len));
+    });
+    c.stroke();
 
     // Shadow
     c.fillStyle = "rgba(0,0,0,0.22)";
     c.fillRect(px + 5, minY, PILLAR_W, height);
     // Main plaster body
-    c.fillStyle = PLASTER[pc];
+    c.fillStyle = WALLS[pal % WALLS.length][pc];
     c.fillRect(px, minY, PILLAR_W, height);
-    // Crumbled brick zone (at the gap edge, bottom of top pillar or top of bottom pillar)
-    const brickZone = isDown ? { y: minY + height - 28, h: 28 } : { y: minY, h: 28 };
+    // Crumbled brick zone at the gap edge (rows are offset like real brickwork, cut at the wall sides)
+    const brickY = isBottom ? minY : minY + height - 28;
     for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 4; col++) {
-        const bw = 15, bh = 5.5;
-        const bx = px + 2 + col * 16 + (row % 2 ? 0 : 8);
-        const by2 = brickZone.y + row * bh;
-        c.fillStyle = BRICK[(row + col + pc) % BRICK.length];
+      for (let col = -1; col < 4; col++) {
+        const bh = 5.5;
+        const left = px + 2 + col * 16 + (row % 2 ? 0 : 8);
+        const bx = Math.max(px + 2, left);
+        const bw = Math.min(px + PILLAR_W - 2, left + 15) - bx;
+        if (bw <= 0) continue;
+        const by2 = brickY + row * bh;
+        c.fillStyle = BRICK[(row + col + 1 + pc) % BRICK.length];
         c.fillRect(bx, by2, bw, bh);
         c.strokeStyle = "rgba(0,0,0,0.25)"; c.lineWidth = 0.6; c.strokeRect(bx, by2, bw, bh);
       }
     }
-    // Crack running down the middle
+    // Crack running down the middle (seeded by the obstacle id so it keeps its shape every frame)
+    const crack = mulberry(pid);
     c.strokeStyle = "rgba(0,0,0,0.3)"; c.lineWidth = 1.2; c.lineCap = "round";
     c.beginPath();
     let cx2 = px + PILLAR_W / 2, cy2 = minY + 5;
     while (cy2 < minY + height - 5) {
       cx2 += (Math.sin(cy2 * 0.4) * 3);
-      c.moveTo(cx2, cy2); cy2 += 10; cx2 += (Math.random() - 0.5) * 4;
+      c.moveTo(cx2, cy2); cy2 += 10; cx2 += (crack() - 0.5) * 4;
       c.lineTo(cx2, cy2);
     }
     c.stroke();
@@ -334,13 +362,6 @@ export function createStreetTheme(): Theme {
       drawPoster(c, px + 6, mid - 28, PILLAR_W - 12, 56, pdata, POSTER_COLS[(pid + 1) % 3]);
     }
     if (height > 160) drawGraffiti(c, px + 7, mid + 36, GRAFFITI[pid % GRAFFITI.length], "#c03030");
-    // Rebar sticking out of the top/bottom
-    c.strokeStyle = "#6a7a7a"; c.lineWidth = 2; c.lineCap = "square";
-    for (const rx of [px + 10, px + PILLAR_W / 2, px + PILLAR_W - 10]) {
-      const ry0 = isDown ? minY : minY + height;
-      const ry1 = ry0 + (isDown ? -1 : 1) * (8 + (rx % 6));
-      c.beginPath(); c.moveTo(rx, ry0); c.lineTo(rx, ry1); c.stroke();
-    }
     // Outline
     c.strokeStyle = OUT; c.lineWidth = 3.5; c.lineJoin = "round";
     c.strokeRect(px, minY, PILLAR_W, height);
@@ -611,7 +632,7 @@ export function createStreetTheme(): Theme {
 
     background(v: View) {
       const c = v.c;
-      // Sky: daytime blue from the reference image
+      // Sky: daytime blue
       const sg = c.createLinearGradient(0, 0, 0, GROUND_Y);
       sg.addColorStop(0, "#6ab8e8"); sg.addColorStop(1, "#badeee");
       c.fillStyle = sg; c.fillRect(-10, -10, W + 20, GROUND_Y + 20);
@@ -664,8 +685,8 @@ export function createStreetTheme(): Theme {
       const c = v.c;
       const bottomTip = p.gapY + p.gap / 2;
       const topTip = p.gapY - p.gap / 2;
-      drawPillar(c, p.x, bottomTip, GROUND_Y + 4, p.id, v);
-      drawPillar(c, p.x, topTip, -10, p.id + 1, v);
+      drawPillar(c, p.x, bottomTip, GROUND_Y + 4, p.id, p.pal);
+      drawPillar(c, p.x, topTip, -10, p.id + 1, p.pal);
     },
 
     ground(v: View) {
@@ -757,7 +778,7 @@ export function createStreetTheme(): Theme {
       c.beginPath(); c.arc(10, 0, 9.5, 0, Math.PI * 2);
       c.fillStyle = "#333340"; c.fill();
       c.strokeStyle = OUT; c.lineWidth = 2.6; c.stroke();
-      // big round eyes (the key feature from the reference image)
+      // big round eyes (the key feature of this fly)
       for (const [ex, ey] of [[7, -5], [14, -5]]) {
         c.beginPath(); c.arc(ex, ey, 7, 0, Math.PI * 2);
         c.fillStyle = "#fff"; c.fill();
@@ -797,7 +818,7 @@ export function createStreetTheme(): Theme {
     hit(p: PillarView) {
       return {
         bottom: pillarPoints(p.x, p.gapY + p.gap / 2, GROUND_Y + 4),
-        top: pillarPoints(p.x, -10, p.gapY - p.gap / 2),
+        top: pillarPoints(p.x, p.gapY - p.gap / 2, -10),
       };
     },
   };

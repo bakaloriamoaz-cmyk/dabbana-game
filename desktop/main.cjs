@@ -3,10 +3,6 @@
 const { app, BrowserWindow, Menu, shell } = require("electron");
 const path = require("path");
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-}
-
 let win = null;
 
 function createWindow() {
@@ -52,12 +48,16 @@ function createWindow() {
   });
 }
 
-app.on("second-instance", () => {
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.focus();
-  }
-});
-
-app.whenReady().then(createWindow);
-app.on("window-all-closed", () => app.quit());
+// Only the first copy opens a window; starting the game again just focuses it.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+  app.on("window-all-closed", () => app.quit());
+  app.whenReady().then(createWindow);
+}

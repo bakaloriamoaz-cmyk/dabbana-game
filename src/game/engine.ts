@@ -1,5 +1,6 @@
 import { Sfx } from "./sfx";
 import { createThemes } from "./themes";
+import { circleHitsPoly, gapAt, speedAt } from "./rules";
 import { FONT, GROUND_Y, H, PILLAR_W, W, diamond, poly, rr, star8, type Theme, type View } from "./common";
 
 export { W, H } from "./common";
@@ -18,6 +19,8 @@ const MAX_FALL = 10.5;
 const SPACING = 205;
 const STEP = 1000 / 60;
 const THEME_KEY = "dabbana-theme";
+/** Ticks the result screen ignores restart/menu presses, so the last frantic flaps don't skip it. */
+const OVER_GUARD = 20;
 
 type Mode = "menu" | "ready" | "playing" | "dying" | "over" | "paused";
 type BtnId = "play" | "retry" | "menu" | "mute" | "pause" | "resume" | "themePrev" | "themeNext";
@@ -72,30 +75,6 @@ const MEDALS: { name: string; at: number; c0: string; c1: string }[] = [
   { name: "ذهبية", at: 30, c0: "#fff0a0", c1: "#d9971a" },
   { name: "ملكية", at: 40, c0: "#d8c4ff", c1: "#7b4fd6" },
 ];
-
-function circleHitsPoly(cx: number, cy: number, r: number, pts: number[][]): boolean {
-  let inside = false;
-  const n = pts.length;
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    const [xi, yi] = pts[i];
-    const [xj, yj] = pts[j];
-    if (yi > cy !== yj > cy && cx < ((xj - xi) * (cy - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  if (inside) return true;
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    const [ax, ay] = pts[j];
-    const [bx, by] = pts[i];
-    const dx = bx - ax;
-    const dy = by - ay;
-    const len2 = dx * dx + dy * dy || 1;
-    let t = ((cx - ax) * dx + (cy - ay) * dy) / len2;
-    t = Math.max(0, Math.min(1, t));
-    const px = ax + t * dx - cx;
-    const py = ay + t * dy - cy;
-    if (px * px + py * py < r * r) return true;
-  }
-  return false;
-}
 
 export class Game {
   private ctx: CanvasRenderingContext2D;
@@ -152,7 +131,7 @@ export class Game {
       /* ignore */
     }
     for (const th of this.themes) {
-      let b = 0;
+      let b: number;
       try {
         const raw = localStorage.getItem(`dabbana-best-${th.id}`) ?? (th.id === "cairo" ? localStorage.getItem("dabbana-best") : null);
         b = parseInt(raw || "0", 10) || 0;
@@ -288,6 +267,7 @@ export class Game {
     else if (this.mode === "paused") this.mode = "playing";
   }
   private press(id: BtnId) {
+    if (this.mode === "over" && id !== "mute" && this.overT <= OVER_GUARD) return;
     switch (id) {
       case "play":
       case "retry":
@@ -351,7 +331,7 @@ export class Game {
         this.doFlap();
         break;
       case "over":
-        if (this.overT > 20) {
+        if (this.overT > OVER_GUARD) {
           this.sfx.click();
           this.toReady();
         }
@@ -381,13 +361,6 @@ export class Game {
   }
 
   // ───────────── simulation ─────────────
-  private speed() {
-    return Math.min(3.6, 2.35 + this.score * 0.028);
-  }
-  private gapSize() {
-    return Math.max(132, 158 - this.score * 0.9);
-  }
-
   private update() {
     this.t++;
     if (this.shake > 0) this.shake = this.shake < 0.3 ? 0 : this.shake * 0.88;
@@ -396,7 +369,7 @@ export class Game {
     if (this.mode === "paused") return;
 
     const scrolling = this.mode === "menu" || this.mode === "ready" || this.mode === "playing";
-    const spd = this.mode === "playing" ? this.speed() : scrolling ? 1.8 : 0;
+    const spd = this.mode === "playing" ? speedAt(this.score) : scrolling ? 1.8 : 0;
     this.bg += spd;
 
     for (let i = this.parts.length - 1; i >= 0; i--) {
@@ -465,7 +438,7 @@ export class Game {
 
     const lastP = this.pillars[this.pillars.length - 1];
     if (!lastP || lastP.x <= W + 30 - SPACING) {
-      const gap = this.gapSize();
+      const gap = gapAt(this.score);
       let lo = 84 + gap / 2;
       let hi = GROUND_Y - 84 - gap / 2;
       if (lastP) {

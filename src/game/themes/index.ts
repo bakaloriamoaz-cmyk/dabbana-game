@@ -8,8 +8,8 @@ import { createStreetTheme } from "./street";
 /** Order here = order in the style picker. The first one is the default. */
 export function createThemes(): Theme[] {
   return [
-    createStreetTheme(),
     createShaabiTheme(),
+    createStreetTheme(),
     createCairoTheme(),
     createMothTheme(),
     createRetroTheme(),

@@ -24,10 +24,12 @@ export default function App() {
     ro.observe(host);
 
     const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser/OS shortcuts (Ctrl+F, Ctrl+P…) alone
       if (KEYS_PREVENT.has(e.code)) e.preventDefault();
       game.key(e.code, e.repeat);
     };
     const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return; // left click, touch or pen tip only
       e.preventDefault();
       game.pointerDown(e.clientX, e.clientY);
     };
