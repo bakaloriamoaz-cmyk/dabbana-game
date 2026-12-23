@@ -5,7 +5,7 @@ setlocal
 cd /d "%~dp0\.."
 
 echo [1/4] Installing game dependencies...
-call npm install || goto :fail
+call npm ci || goto :fail
 
 echo [2/4] Building the game...
 call npm run build || goto :fail
@@ -15,7 +15,7 @@ node desktop\prepare.cjs || goto :fail
 
 echo [4/4] Building Windows executables (this can take a few minutes)...
 cd desktop
-call npm install || goto :fail
+call npm ci || goto :fail
 call npm run dist || goto :fail
 
 echo.
