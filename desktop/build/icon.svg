@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="r"><rect width="512" height="512" rx="108"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2a5e"/>
+      <stop offset="0.38" stop-color="#5b4a9c"/>
+      <stop offset="0.7" stop-color="#e0728a"/>
+      <stop offset="1" stop-color="#ffb35e"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.45" r="0.6">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="1" stop-color="#ffc15a"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="0.35" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#ff8a70"/>
+      <stop offset="0.5" stop-color="#e02a2f"/>
+      <stop offset="1" stop-color="#7d0b1a"/>
+    </radialGradient>
+    <radialGradient id="ab" cx="0.3" cy="0.25" r="0.9">
+      <stop offset="0" stop-color="#5b5b68"/>
+      <stop offset="1" stop-color="#1a1a20"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <circle cx="392" cy="318" r="74" fill="url(#sun)"/>
+    <polygon points="150,250 20,452 292,452" fill="#c2667c"/>
+    <polygon points="150,250 292,452 160,452" fill="#e58f8c"/>
+    <polygon points="338,340 252,452 420,452" fill="#d07a86"/>
+    <polygon points="338,340 420,452 340,452" fill="#ee9a94"/>
+    <rect y="440" width="512" height="80" fill="#2b2933"/>
+    <rect y="440" width="512" height="14" fill="#cbbfb2"/>
+    <rect y="454" width="512" height="8" fill="#f2c230"/>
+    <g fill="#f6f0d8" opacity="0.8">
+      <rect x="30" y="486" width="70" height="8"/><rect x="170" y="486" width="70" height="8"/>
+      <rect x="310" y="486" width="70" height="8"/><rect x="450" y="486" width="70" height="8"/>
+    </g>
+    <g transform="translate(250 262) scale(7) rotate(-10)">
+      <g transform="translate(-1 -6) rotate(48)">
+        <ellipse cx="-13" cy="0" rx="15" ry="5.4" fill="#d6e8ff" fill-opacity="0.4" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.9"/>
+      </g>
+      <g stroke="#1f1f25" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M-6 6 L-9 11 L-13 15.5"/>
+        <path d="M-0.5 6 L-1.5 11 L-3.5 15.5"/>
+        <path d="M5 6 L7 11 L9 15.5"/>
+      </g>
+      <ellipse cx="-10" cy="3" rx="10" ry="7.5" transform="rotate(7 -10 3)" fill="url(#ab)"/>
+      <path d="M-14 -1 A6.5 6.5 0 0 0 -14 8" stroke="#a0a0b4" stroke-opacity="0.5" stroke-width="1" fill="none"/>
+      <path d="M-8 -3 A7 7 0 0 0 -8 9" stroke="#a0a0b4" stroke-opacity="0.5" stroke-width="1" fill="none"/>
+      <ellipse cx="-12" cy="-1.5" rx="4.5" ry="1.6" fill="#ffffff" fill-opacity="0.28"/>
+      <ellipse cx="0" cy="0" rx="10" ry="8" fill="#33333b"/>
+      <g stroke="#9696a4" stroke-width="1.2" stroke-linecap="round">
+        <path d="M-5 -6.4 L-4.2 -0.5"/><path d="M-1.2 -7.2 L-0.4 -0.5"/><path d="M2.6 -6.4 L3.4 -0.5"/>
+      </g>
+      <circle cx="10" cy="0.5" r="6.6" fill="#2a2a31"/>
+      <path d="M15 3.5 L19 6.5 L17.6 8.6" stroke="#7a5636" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <ellipse cx="11.5" cy="-2.5" rx="5.6" ry="6.2" transform="rotate(11 11.5 -2.5)" fill="url(#eye)"/>
+      <ellipse cx="13.4" cy="-5.2" rx="1.7" ry="1.2" transform="rotate(-28 13.4 -5.2)" fill="#ffffff" fill-opacity="0.9"/>
+      <circle cx="9.8" cy="-0.6" r="0.8" fill="#ffffff" fill-opacity="0.9"/>
+      <path d="M14 -6 Q17 -10 20 -9" stroke="#1f1f25" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      <g transform="translate(-1 -6) rotate(24)">
+        <ellipse cx="-13" cy="0" rx="15" ry="5.4" fill="#d6e8ff" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.9" stroke-width="0.9"/>
+        <path d="M-1 0 L-26 -1 M-6 0 Q-16 3 -24 2 M-6 0 Q-14 -3 -22 -3" stroke="#6e82aa" stroke-opacity="0.7" stroke-width="0.7" fill="none"/>
+      </g>
+    </g>
+  </g>
+</svg>

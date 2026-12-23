@@ -1,0 +1,48 @@
+{
+  "name": "dabbana-desktop",
+  "productName": "Flying Dabbana",
+  "version": "1.0.0",
+  "description": "El-Dabbana El-Tayyara – a Cairo-themed one-button flyer that works fully offline.",
+  "main": "main.cjs",
+  "author": "Dabbana Games",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.dabbana.flyinggame",
+    "productName": "Flying Dabbana",
+    "copyright": "Dabbana Games",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "game/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "nsis", "arch": ["x64"] }
+      ]
+    },
+    "portable": {
+      "artifactName": "Dabbana-Portable-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Dabbana-Setup-${version}.exe"
+    }
+  }
+}

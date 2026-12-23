@@ -1,0 +1,133 @@
+import { useEffect, useRef } from "react";
+import "@fontsource/cairo/arabic-800.css";
+import "@fontsource/cairo/latin-800.css";
+import { Game } from "./game/engine";
+
+const KEYS_PREVENT = new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"]);
+
+export default function App() {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = hostRef.current;
+    if (!canvas || !host) return;
+
+    // make sure the bundled Cairo font is ready for the canvas text
+    void document.fonts?.load('800 24px "Cairo"', "الدبانة Abc 123").catch(() => undefined);
+
+    const game = new Game(canvas);
+    const fit = () => game.resize(host.clientWidth, host.clientHeight);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(host);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (KEYS_PREVENT.has(e.code)) e.preventDefault();
+      game.key(e.code, e.repeat);
+    };
+    const onDown = (e: PointerEvent) => {
+      e.preventDefault();
+      game.pointerDown(e.clientX, e.clientY);
+    };
+    const onMove = (e: PointerEvent) => game.pointerMove(e.clientX, e.clientY);
+    const onBlur = () => game.blur();
+    const onVis = () => {
+      if (document.hidden) game.blur();
+    };
+
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVis);
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove);
+    game.start();
+
+    return () => {
+      game.destroy();
+      ro.disconnect();
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVis);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+    };
+  }, []);
+
+  return (
+    <div
+      dir="rtl"
+      className="fixed inset-0 flex select-none overflow-hidden text-white"
+      style={{
+        fontFamily: '"Cairo","Segoe UI",Tahoma,system-ui,sans-serif',
+        background: "linear-gradient(180deg,#1d1840 0%,#4a2a63 45%,#b4506a 100%)",
+      }}
+    >
+      <aside className="hidden w-64 shrink-0 flex-col justify-center gap-5 p-6 lg:flex">
+        <div>
+          <h1 className="text-3xl font-extrabold leading-tight text-amber-100 drop-shadow-[0_0_12px_rgba(255,190,110,0.6)]">
+            الدبانة الغتيتة
+          </h1>
+          <p className="mt-1 text-sm text-rose-100/85">عدّي بين الستّات والشباب والشباشب في شوارع مصر من غير ما تتخبط يا معلّم!</p>
+        </div>
+        <div className="rounded-2xl border border-white/15 bg-black/20 p-4 text-sm backdrop-blur">
+          <h2 className="mb-3 text-sm font-extrabold text-amber-200">التحكّم</h2>
+          <ul className="space-y-2 text-rose-50">
+            <Row k="Space / ↑ / W" v="رفرفة" />
+            <Row k="كليك / لمسة" v="رفرفة" />
+            <Row k="P / Esc" v="وقفة" />
+            <Row k="M" v="الصوت" />
+            <Row k="F / F11" v="ملء الشاشة" />
+            <Row k="T / ← →" v="غيّر الستايل" />
+          </ul>
+        </div>
+      </aside>
+
+      <main ref={hostRef} className="flex min-w-0 flex-1 items-center justify-center p-2">
+        <canvas
+          ref={canvasRef}
+          className="rounded-2xl shadow-[0_0_60px_rgba(255,150,90,0.35)]"
+          style={{ touchAction: "none" }}
+        />
+      </main>
+
+      <aside className="hidden w-64 shrink-0 flex-col justify-center gap-5 p-6 lg:flex">
+        <div className="rounded-2xl border border-white/15 bg-black/20 p-4 text-sm backdrop-blur">
+          <h2 className="mb-3 text-sm font-extrabold text-amber-200">الميداليات</h2>
+          <ul className="space-y-2">
+            <Medal c="#d98d52" n="برونزية" s={10} />
+            <Medal c="#d5dbe6" n="فضية" s={20} />
+            <Medal c="#ffd34d" n="ذهبية" s={30} />
+            <Medal c="#b48cff" n="ملكية" s={40} />
+          </ul>
+        </div>
+        <div className="rounded-2xl border border-emerald-300/25 bg-emerald-300/10 p-4 text-sm text-emerald-50">
+          <div className="font-extrabold">بتشتغل من غير نت 100%</div>
+          <div className="mt-1 text-emerald-50/80">أحسن نتيجة بتتسجّل على جهازك.</div>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <span className="text-rose-100/90">{v}</span>
+      <kbd dir="ltr" className="rounded-md border border-white/25 bg-white/10 px-2 py-0.5 font-mono text-xs">
+        {k}
+      </kbd>
+    </li>
+  );
+}
+
+function Medal({ c, n, s }: { c: string; n: string; s: number }) {
+  return (
+    <li className="flex items-center gap-3">
+      <span className="h-4 w-4 rounded-full" style={{ background: c, boxShadow: `0 0 10px ${c}` }} />
+      <span className="flex-1 text-rose-50">{n}</span>
+      <span className="font-mono text-xs text-amber-200">{s}+</span>
+    </li>
+  );
+}
