@@ -11,4 +11,3 @@ android/app/build
 android/release
 android/local.properties
 screenshots
-android/signing
