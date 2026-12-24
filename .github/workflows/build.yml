@@ -1,0 +1,189 @@
+name: Build EXE and APK
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # stops at the first failing command (PowerShell would carry on)
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Install, test & build the game
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Prepare desktop package
+        run: node desktop/prepare.cjs
+
+      # v1.2.3 -> the .exe files and the app itself say 1.2.3
+      - name: Use the tag as the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: desktop
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+
+      - name: Build .exe (portable + installer)
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run dist
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Flappy-Anything-Windows
+          path: desktop/release/*.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Build the game
+        run: |
+          npm ci
+          npm run build
+
+      # the .apk takes its version from the same file as the .exe
+      - name: Use the tag as the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: desktop
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+
+      - name: Build .apk
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          mkdir release
+          cp app/build/outputs/apk/release/app-release.apk "release/Flappy-Anything-Android-$(node -p "require('../desktop/package.json').version").apk"
+          signer=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs release/*.apk | grep -m1 'SHA-256')
+          echo "::notice title=Signed by::$signer"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Flappy-Anything-Android
+          path: android/release/*.apk
+          if-no-files-found: error
+
+  # Installs the .apk on an old and a new Android, plays a little and looks for crashes.
+  try-android:
+    needs: android
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: Flappy-Anything-Android
+          path: apk
+
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash android/try.sh apk/*.apk
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Screenshots-Android-API-${{ matrix.api }}
+          path: screenshots
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Flappy-Anything-*
+          path: files
+          merge-multiple: true
+
+      # Tagged push (e.g. v1.0.0) -> a normal versioned release
+      - name: Publish release (tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: files/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
+      # Normal push to main -> keep a rolling "latest" release up to date
+      - name: Publish release (latest)
+        if: github.ref_type == 'branch'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: Flappy Anything - latest build
+          target_commitish: ${{ github.sha }}
+          body: |
+            آخر نسخة من **Flappy Anything** (كان اسمها «الدبّانة الطيّارة»)، وبتشتغل من غير إنترنت:
+
+            - 📱 `Flappy-Anything-Android-*.apk`: موبايل أندرويد 5 أو أحدث. افتحه على الموبايل ووافق على التثبيت.
+            - 💻 `Flappy-Anything-Portable-*.exe`: ويندوز، ملف واحد بيشتغل من غير تثبيت.
+            - 💻 `Flappy-Anything-Setup-*.exe`: ويندوز، مثبّت بيعمل اختصار على سطح المكتب.
+
+            *Latest build for Android and Windows, fully offline.*
+          files: files/*
+          fail_on_unmatched_files: true
+
+      # An older name or version of the files would otherwise stay next to the new ones
+      - name: Keep only this build in the release (latest)
+        if: github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view latest --json assets --jq '.assets[].name' | while read -r name; do
+            [ -e "files/$name" ] || gh release delete-asset latest "$name" --yes
+          done

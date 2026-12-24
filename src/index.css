@@ -1,1 +1,47 @@
 @import "tailwindcss";
+
+/* The part the game cannot do without. Written plainly, because browsers on old devices
+   ignore everything Tailwind puts inside cascade layers. */
+.game-root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-side {
+  display: none; /* shown on wide screens by lg:flex!, which old browsers do not see */
+}
+.game-stage {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px;
+  touch-action: none;
+}
+.game-stage canvas {
+  flex: none;
+}
+.game-edge {
+  display: none;
+}
+.game-edge-below {
+  transform: scaleY(-1);
+}
+
+/* Headings beside the game are written in the font of the current style; it has only its own weight. */
+.style-font {
+  font-family: var(--style-font, "Cairo"), "Cairo", "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-size: calc(var(--size) * var(--style-scale, 1));
+  font-synthesis: none;
+}
+.style-font-small {
+  font-family: var(--small-font, "Cairo"), "Cairo", "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-size: calc(1rem * var(--small-scale, 1));
+}

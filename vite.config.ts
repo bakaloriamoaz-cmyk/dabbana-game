@@ -5,7 +5,8 @@ import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 /** Packages whose code or font files end up inside dist/index.html. */
-const BUNDLED = ["@fontsource/cairo", "react", "react-dom", "scheduler"];
+const FONTS = ["cairo", "noto-kufi-arabic", "baloo-bhaijaan-2", "reem-kufi", "aref-ruqaa", "el-messiri", "handjet", "rakkas", "lalezar", "blaka", "changa"];
+const BUNDLED = [...FONTS.map((name) => `@fontsource/${name}`), "react", "react-dom", "scheduler"];
 
 /** The build is one self-contained file, so the licenses of what it bundles travel inside it. */
 function bundledLicenses(): Plugin {
@@ -26,4 +27,6 @@ function bundledLicenses(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), viteSingleFile(), bundledLicenses()],
+  // Old Android phones run the game in the browser engine they came with.
+  build: { target: ["chrome80", "firefox78", "safari14"] },
 });

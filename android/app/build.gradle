@@ -1,0 +1,51 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id "com.android.application" version "9.1.1"
+}
+
+// The whole game is one file, made by `npm run build` in the project root.
+def web = file("../../dist")
+if (!new File(web, "index.html").exists()) {
+    throw new GradleException("dist/index.html not found. Run `npm run build` in the project root first.")
+}
+
+android {
+    namespace = "com.dabbana.flyinggame"
+    compileSdk = 36
+    enableKotlin = false
+
+    defaultConfig {
+        applicationId = "com.dabbana.flyinggame"
+        minSdk = 21
+        targetSdk = 36
+        versionName = new JsonSlurper().parse(file("../../desktop/package.json")).version // the same as the .exe
+        versionCode = (int) (System.currentTimeMillis().intdiv(60000)) // minutes, so every build counts as newer
+    }
+
+    sourceSets {
+        main.assets.srcDirs = [web]
+    }
+
+    // Android only installs an update over the old app when both are signed with the same key. This one is public,
+    // so it proves nothing about who built the app: use a private key before giving the app to other people.
+    signingConfigs {
+        release {
+            storeFile = file("../dabbana.p12")
+            storePassword = "dabbana"
+            keyAlias = "dabbana"
+            keyPassword = "dabbana"
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

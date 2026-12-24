@@ -1,7 +1,10 @@
-// Electron shell for "El-Dabbana El-Tayyara" (الدبّانة الطيّارة). Loads the bundled game from ./game/index.html,
+// Electron shell for "Flappy Anything". Loads the bundled game from ./game/index.html,
 // so the app needs no internet connection at all.
 const { app, BrowserWindow, Menu, shell } = require("electron");
 const path = require("path");
+
+// The scores stay where the game kept them under its first name.
+app.setPath("userData", path.join(app.getPath("appData"), "Flying Dabbana"));
 
 let win = null;
 
@@ -11,8 +14,8 @@ function createWindow() {
     height: 840,
     minWidth: 360,
     minHeight: 560,
-    title: "الدبانة الغتيتة",
-    backgroundColor: "#1d1840",
+    title: "Flappy Anything",
+    backgroundColor: "#4ec0ca",
     autoHideMenuBar: true,
     show: false,
     icon: path.join(__dirname, "build", "icon.png"),

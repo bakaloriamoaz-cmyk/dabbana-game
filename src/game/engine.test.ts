@@ -43,6 +43,8 @@ beforeEach(() => {
   now = 0;
   store = new Map();
   vi.stubGlobal("window", {});
+  // something to keep the painted pictures on, as in a browser; without it every frame paints them all again
+  vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => fakeContext(false).ctx }) });
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
@@ -85,6 +87,32 @@ describe("game flow", () => {
   });
 });
 
+describe("Back button of a phone", () => {
+  it("pauses a run, then goes to the menu, then leaves the game", () => {
+    const game = newGame();
+    game.key("Space", false);
+    game.key("Space", false);
+    expect(game.mode).toBe("playing");
+    expect(game.back()).toBe(true);
+    expect(game.mode).toBe("paused");
+    expect(game.back()).toBe(true);
+    expect(game.mode).toBe("menu");
+    expect(game.back()).toBe(false);
+  });
+
+  it("waits for a crash to end", () => {
+    const game = newGame();
+    game.key("Space", false);
+    game.key("Space", false);
+    runUntil(game, "dying");
+    expect(game.back()).toBe(true);
+    expect(game.mode).toBe("dying");
+    runUntil(game, "over");
+    game.back();
+    expect(game.mode).toBe("menu");
+  });
+});
+
 describe("result screen", () => {
   it.each([
     ["again", RETRY, "ready"],
@@ -119,25 +147,25 @@ describe("saved data", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.5); // straight, repeatable course
     const game = newGame();
     score(game, 3);
-    expect(store.get("dabbana-best-shaabi")).toBe("3");
-    expect(store.has("dabbana-best-street")).toBe(false);
+    expect(store.get("dabbana-best-classic")).toBe("3");
+    expect(store.has("dabbana-best-cairo")).toBe(false);
 
     const again = newGame();
     score(again, 1);
-    expect(store.get("dabbana-best-shaabi")).toBe("3");
+    expect(store.get("dabbana-best-classic")).toBe("3");
   });
 
   it("remembers the chosen style", () => {
     const game = newGame();
     game.key("ArrowRight", false);
-    expect(store.get("dabbana-theme")).toBe("street");
+    expect(store.get("flappy-style")).toBe("bird");
     newGame().key("ArrowRight", false);
-    expect(store.get("dabbana-theme")).toBe("cairo");
+    expect(store.get("flappy-style")).toBe("palestine");
   });
 
   it("starts even if storage is broken or blocked", () => {
-    store.set("dabbana-theme", "no-such-style");
-    store.set("dabbana-best-shaabi", "not a number");
+    store.set("flappy-style", "no-such-style");
+    store.set("dabbana-best-classic", "not a number");
     expect(newGame().mode).toBe("menu");
     vi.stubGlobal("localStorage", {
       getItem: () => {
