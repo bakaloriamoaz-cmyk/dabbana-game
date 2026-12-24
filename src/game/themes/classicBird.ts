@@ -1,6 +1,6 @@
 import { sprite } from "../pixel";
 
-// The bird of the classic style, which is also on its medals and on the icon of the app.
+// The bird of the classic style, which is also on its medals. The icon of the app shows the same bird from nearer.
 
 type Ctx = CanvasRenderingContext2D;
 
