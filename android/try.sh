@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Plays the .apk on the connected phone or emulator: bash android/try.sh <file.apk>
-# Fails if the app crashes or closes by itself; the pictures go to ./screenshots.
+# Fails if the app crashes or closes by itself; the pictures and the log go to ./screenshots.
 set -euo pipefail
 
 app=com.dabbana.flyinggame
 mkdir -p screenshots
 shot() { adb exec-out screencap -p > "screenshots/$1.png"; }
 alive() {
-  adb shell pidof "$app" > /dev/null || { echo "The app is not running ($1)."; adb logcat -d -t 400; exit 1; }
+  adb shell pidof "$app" > /dev/null || { echo "The app is not running ($1), see log.txt"; exit 1; }
 }
 
+trap 'adb logcat -d > screenshots/log.txt' EXIT
 adb install -r "$1"
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity"
@@ -38,8 +39,8 @@ sleep 3
 shot 4-again
 alive "after coming back"
 
-if adb logcat -d -b crash | grep -q "$app"; then
-  adb logcat -d -b crash
+crashes=$(adb logcat -d -b crash)
+if [[ $crashes == *"$app"* ]]; then
+  echo "$crashes"
   exit 1
 fi
-adb logcat -d -s chromium:V | tail -40

@@ -142,7 +142,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          adb logcat -d > screenshots/log.txt 2>&1 || true
           for f in screenshots/*; do
             base64 -w0 "$f" > b64
             jq -n --rawfile c b64 '{content:$c,encoding:"base64"}' > body.json
