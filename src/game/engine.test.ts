@@ -87,6 +87,32 @@ describe("game flow", () => {
   });
 });
 
+describe("Back button of a phone", () => {
+  it("pauses a run, then goes to the menu, then leaves the game", () => {
+    const game = newGame();
+    game.key("Space", false);
+    game.key("Space", false);
+    expect(game.mode).toBe("playing");
+    expect(game.back()).toBe(true);
+    expect(game.mode).toBe("paused");
+    expect(game.back()).toBe(true);
+    expect(game.mode).toBe("menu");
+    expect(game.back()).toBe(false);
+  });
+
+  it("waits for a crash to end", () => {
+    const game = newGame();
+    game.key("Space", false);
+    game.key("Space", false);
+    runUntil(game, "dying");
+    expect(game.back()).toBe(true);
+    expect(game.mode).toBe("dying");
+    runUntil(game, "over");
+    game.back();
+    expect(game.mode).toBe("menu");
+  });
+});
+
 describe("result screen", () => {
   it.each([
     ["again", RETRY, "ready"],

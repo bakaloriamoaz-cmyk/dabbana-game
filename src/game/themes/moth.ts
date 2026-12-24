@@ -19,6 +19,7 @@ const GLOWS = ["110,255,220", "190,140,255", "255,190,100", "255,130,180"];
 const CK = 64 / 132; // game units per crystal pixel
 const CRYSTAL_W = CRYSTALS[0][2] * CK;
 const CRYSTAL_H = CRYSTALS[0][3] * CK;
+const HANG_H = 490; // longer than any hanging crystal on screen
 const HALO = 13; // room around a crystal for its glow
 
 const FAR_LOOP = 600;
@@ -59,12 +60,26 @@ export function createMothTheme(): Theme {
 
   const paintCrystal = (c: CanvasRenderingContext2D, img: HTMLImageElement, pal: number, down: boolean, px: number) => {
     if (down) {
-      c.translate(0, CRYSTAL_H + HALO);
+      c.translate(0, HANG_H + HALO);
       c.scale(1, -1);
     } else c.translate(0, HALO);
+    const crystal = () => {
+      c.drawImage(img, ...CRYSTALS[pal], HALO, 0, CRYSTAL_W, CRYSTAL_H);
+      if (!down) return;
+      // a tall screen shows more than the picture has: its thick end goes on as a mirror image
+      const [x, y, w, h] = CRYSTALS[pal];
+      const more = HANG_H - CRYSTAL_H;
+      c.save();
+      c.translate(0, CRYSTAL_H * 2 - 0.4);
+      c.scale(1, -1);
+      c.drawImage(img, x, y + h - more / CK, w, more / CK, HALO, CRYSTAL_H - more, CRYSTAL_W, more);
+      c.restore();
+    };
     c.shadowColor = `rgba(${GLOWS[pal]},0.75)`;
     c.shadowBlur = HALO * px; // in screen pixels: a blur ignores the scale of the drawing
-    c.drawImage(img, ...CRYSTALS[pal], HALO, 0, CRYSTAL_W, CRYSTAL_H);
+    crystal();
+    c.shadowColor = "transparent";
+    if (down) crystal(); // clean of the glow the two parts threw on each other
   };
 
   return {
@@ -75,6 +90,7 @@ export function createMothTheme(): Theme {
     subtitle: "فراشة منوّرة في ليل بنفسجي",
     overTitle: "انطفى النور!",
     trail: "255,226,120",
+    zenith: "5,9,34",
     death: ["255,240,200", "255,160,210", "255,210,110", "190,160,255"],
     additive: true,
     ui: {
@@ -119,12 +135,11 @@ export function createMothTheme(): Theme {
       if (!img) return;
       const pal = p.pal % CRYSTALS.length;
       const w = CRYSTAL_W + HALO * 2;
-      const h = CRYSTAL_H + HALO;
       const x = p.x - 1.5 - HALO;
       const low = p.gapY + p.gap / 2;
       const high = p.gapY - p.gap / 2;
-      art.stamp(c, `up|${pal}`, x, low - 1.9 - HALO, w, h, (g) => paintCrystal(g, img, pal, false, art.px));
-      art.stamp(c, `down|${pal}`, x, high + 1.9 - CRYSTAL_H, w, h, (g) => paintCrystal(g, img, pal, true, art.px));
+      art.stamp(c, `up|${pal}`, x, low - 1.9 - HALO, w, CRYSTAL_H + HALO, (g) => paintCrystal(g, img, pal, false, art.px));
+      art.stamp(c, `down|${pal}`, x, high + 1.9 - HANG_H, w, HANG_H + HALO, (g) => paintCrystal(g, img, pal, true, art.px));
       // light gathers in the points
       const pulse = 0.75 + 0.25 * Math.sin(v.t * 0.06 + p.id);
       const tx = p.x + PILLAR_W * 0.39;

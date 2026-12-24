@@ -2,6 +2,7 @@ import { Sfx } from "./sfx";
 import { createThemes } from "./themes";
 import { circleHitsPoly, gapAt, speedAt } from "./rules";
 import { Art, drawText, type TextStyle } from "./art";
+import { Edges } from "./edges";
 import { GROUND_Y, H, PILLAR_W, W, diamond, poly, rr, star8, type PillarView, type Theme, type View } from "./common";
 import { FACES, type Face } from "./fonts";
 import { Quality } from "./quality";
@@ -57,6 +58,7 @@ interface Particle {
 }
 const TENT_COLORS = ["#c8372d", "#e8b32f", "#1f8a8a", "#e8e0c8"];
 
+const PAUSE_VEIL = "rgba(25,8,35,0.62)";
 const MEDALS: { name: string; at: number; c0: string; c1: string }[] = [
   { name: "برونزية", at: 10, c0: "#f6c08e", c1: "#b3622f" },
   { name: "فضية", at: 20, c0: "#ffffff", c1: "#8f9bb0" },
@@ -73,6 +75,7 @@ export class Game {
   private px = 1;
   private cssW = W;
   private cssH = H;
+  private spare = 0; // CSS pixels left above and below
   private art = new Art();
   private quality = new Quality();
   // Screens rarely refresh at exactly 60 Hz, so each frame shows a point `mix` of the way (0…1)
@@ -113,15 +116,22 @@ export class Game {
   private buttons: Btn[] = [];
   private hover: BtnId | null = null;
 
-  /** `onStyle` hears the lettering of the current style, now and whenever it changes. */
+  /** Played with a finger: no keys to explain. */
+  private touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+
+  /**
+   * `onStyle` hears the lettering of the current style, now and whenever it changes.
+   * `edges` fill what a tall phone screen leaves above and below the picture.
+   */
   constructor(
     private canvas: HTMLCanvasElement,
-    private onStyle: (face: Face) => void = () => undefined
+    private onStyle: (face: Face) => void = () => undefined,
+    private edges?: Edges
   ) {
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("Canvas 2D not supported");
     this.ctx = ctx;
-    this.view = { c: ctx, art: this.art, t: 0, bg: 0, flyX: this.flyX, flyY: this.flyY, vy: 0 };
+    this.view = { c: ctx, art: this.art, t: 0, bg: 0, flyX: this.flyX, flyY: this.flyY, vy: 0, top: 0 };
     this.themes = createThemes();
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -192,6 +202,7 @@ export class Game {
     const scale = Math.max(0.1, Math.min(cssW / W, cssH / H));
     this.cssW = Math.floor(W * scale);
     this.cssH = Math.floor(H * scale);
+    this.spare = Math.max(0, Math.floor(cssH) - this.cssH);
     this.fit();
   }
   /** Size the picture for the screen, within what the device can draw smoothly. */
@@ -203,6 +214,7 @@ export class Game {
     canvas.width = Math.round(W * px);
     canvas.height = Math.round(H * px);
     this.px = this.art.px = canvas.width / W;
+    this.edges?.fit(cssW, this.spare, this.px);
     this.art.reset();
   }
   private refit() {
@@ -291,6 +303,13 @@ export class Game {
         if (!repeat) this.toggleFullscreen();
         break;
     }
+  }
+  /** The Back button of a phone. False when there is nothing left to go back to. */
+  back(): boolean {
+    if (this.mode === "menu") return false;
+    if (this.mode === "playing") this.mode = "paused";
+    else if (this.mode !== "dying") this.toMenu();
+    return true;
   }
   blur() {
     if (this.mode === "playing") this.mode = "paused";
@@ -730,31 +749,39 @@ export class Game {
     c.imageSmoothingEnabled = true;
     this.buttons = [];
     c.save();
+    const jolt: [number, number] = [0, 0];
     if (this.shake > 0) {
-      const jolt = () => Math.round((Math.random() - 0.5) * this.shake * this.px) / this.px;
-      c.translate(jolt(), jolt());
+      for (const i of [0, 1]) jolt[i] = Math.round((Math.random() - 0.5) * this.shake * this.px) / this.px;
+      c.translate(...jolt);
     }
     const th = this.theme;
-    th.background(v);
     const behind = this.shift * (1 - mix);
-    for (const p of this.pillars) {
-      const pv: PillarView = this.pillarView;
-      pv.id = p.id;
-      pv.x = p.x + behind;
-      pv.gapY = p.gapY;
-      pv.gap = p.gap;
-      pv.pal = p.pal;
-      th.pillar(v, pv);
-    }
+    const pillars = (view: View) => {
+      for (const p of this.pillars) {
+        const pv: PillarView = this.pillarView;
+        pv.id = p.id;
+        pv.x = p.x + behind;
+        pv.gapY = p.gapY;
+        pv.gap = p.gap;
+        pv.pal = p.pal;
+        th.pillar(view, pv);
+      }
+    };
+    const flyer = (view: View) => th.character(view, x, y, at(was.rot, this.rot), at(was.phase, this.phase), this.mode === "dying" || this.mode === "over");
+    th.background(v);
+    pillars(v);
     th.ground(v);
     this.drawParticles();
-    th.character(v, x, y, at(was.rot, this.rot), at(was.phase, this.phase), this.mode === "dying" || this.mode === "over");
+    flyer(v);
     this.drawUI();
     c.restore();
+    const veils = this.mode === "paused" ? [PAUSE_VEIL] : [];
     if (this.flash > 0) {
       c.fillStyle = `rgba(255,255,255,${this.flash * 0.65})`;
       c.fillRect(0, 0, W, H);
+      veils.push(c.fillStyle as string);
     }
+    this.edges?.paint({ view: v, theme: th, pillars, flyer, jolt, veils });
   }
   private pillarView: PillarView = { id: 0, x: 0, gapY: 0, gap: 0, pal: 0 };
 
@@ -811,7 +838,7 @@ export class Game {
         break;
       case "ready":
         this.text(this.theme.strings?.ready ?? "اتجهّز!", W / 2, 140, 46, { fill: ui.t0, fill2: ui.t1, stroke: ui.stroke, lw: 9, glow: ui.glow });
-        this.text(this.theme.strings?.readyHint ?? "دوس مسافة أو اضغط عشان تطيّر", W / 2, 192, 17, { fill: "#fff", stroke: ui.stroke, lw: 5 });
+        this.text(this.theme.strings?.readyHint ?? (this.touch ? "المس الشاشة عشان تطيّر" : "دوس مسافة أو اضغط عشان تطيّر"), W / 2, 192, 17, { fill: "#fff", stroke: ui.stroke, lw: 5 });
         {
           const k = (this.t % 60) / 60;
           c.save();
@@ -841,11 +868,11 @@ export class Game {
         break;
     }
     if (this.mode === "paused") {
-      c.fillStyle = "rgba(25,8,35,0.62)";
+      c.fillStyle = PAUSE_VEIL;
       c.fillRect(-10, -10, W + 20, H + 20);
       this.text("وقفة", W / 2, 250, 56, { fill: ui.t0, fill2: ui.t1, stroke: ui.stroke, lw: 9, glow: ui.glow });
       this.button("resume", 100, 300, 160, 54, "كمّل", true);
-      this.text("أو دوس P", W / 2, 380, 15, { fill: "rgba(255,255,255,0.8)" });
+      this.text(this.touch ? "أو المس أي مكان" : "أو دوس P", W / 2, 380, 15, { fill: "rgba(255,255,255,0.8)" });
     }
     if (this.mode === "playing") this.iconButton("pause", 34, 34, "pause");
     if (this.mode === "paused") this.iconButton("pause", 34, 34, "play");
@@ -922,6 +949,7 @@ export class Game {
     this.drawPicker(387);
     this.button("play", 90, 436, 180, 54, th.strings?.play ?? "يلّا بينا", true);
     this.text(`${th.strings?.best ?? "أحسن نتيجة"}: ${this.best}`, W / 2, 530, 20, { fill: ui.t0, stroke: ui.stroke, lw: 5 });
+    if (this.touch) return;
     this.art.stamp(c, "help", 34, GROUND_Y + 51, W - 68, 35, (g) => {
       rr(g, 0, 0, W - 68, 35, 14);
       g.fillStyle = "rgba(22,10,34,0.62)";

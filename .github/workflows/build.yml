@@ -1,0 +1,189 @@
+name: Build EXE and APK
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # stops at the first failing command (PowerShell would carry on)
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Install, test & build the game
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Prepare desktop package
+        run: node desktop/prepare.cjs
+
+      # v1.2.3 -> the .exe files and the app itself say 1.2.3
+      - name: Use the tag as the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: desktop
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+
+      - name: Build .exe (portable + installer)
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run dist
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Dabbana-Windows
+          path: desktop/release/*.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Build the game
+        run: |
+          npm ci
+          npm run build
+
+      # the .apk takes its version from the same file as the .exe
+      - name: Use the tag as the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: desktop
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+
+      - name: Build .apk
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon assembleRelease > log.txt 2>&1 || { echo "::error::$(grep -vE '^\s*$' log.txt | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          mkdir release
+          cp app/build/outputs/apk/release/app-release.apk "release/Dabbana-Android-$(node -p "require('../desktop/package.json').version").apk"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Dabbana-Android
+          path: android/release/*.apk
+          if-no-files-found: error
+
+  # Installs the .apk on an old and a new Android, plays a little and looks for crashes.
+  try-android:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: Dabbana-Android
+          path: apk
+
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash android/try.sh apk/*.apk
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Screenshots-Android-API-${{ matrix.api }}
+          path: screenshots
+
+      # TEMPORARY: pictures and log where the API can read them
+      - name: Diagnostics
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          adb logcat -d > screenshots/log.txt 2>&1 || true
+          for f in screenshots/*; do
+            base64 -w0 "$f" > b64
+            jq -n --rawfile c b64 '{content:$c,encoding:"base64"}' > body.json
+            echo "::notice title=$(basename "$f")::$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input body.json --jq .sha)"
+          done
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Dabbana-*
+          path: files
+          merge-multiple: true
+
+      # Tagged push (e.g. v1.0.0) -> a normal versioned release
+      - name: Publish release (tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: files/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
+      # Normal push to main -> keep a rolling "latest" release up to date
+      - name: Publish release (latest)
+        if: github.ref_type == 'branch'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: El-Dabbana El-Tayyara - latest build
+          target_commitish: ${{ github.sha }}
+          body: |
+            Latest build of **الدبّانة الطيّارة** (El-Dabbana El-Tayyara) for Windows and Android.
+            - `Dabbana-Android-*.apk` - Android 5 or newer: open it on the phone and allow the install.
+            - `Dabbana-Portable-*.exe` - Windows, single file, just double-click (no install).
+            - `Dabbana-Setup-*.exe` - Windows installer with desktop shortcut.
+            Works fully offline.
+          files: files/*
+          fail_on_unmatched_files: true

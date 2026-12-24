@@ -3,7 +3,7 @@ import buildingsUrl from "../../assets/cartoon/buildings.webp";
 import pillarsUrl from "../../assets/cartoon/pillars.webp";
 import spritesUrl from "../../assets/cartoon/sprites.webp";
 import { drawText, picture } from "../art";
-import { GROUND_H, GROUND_Y, W, mulberry, poly, wrap, type PillarView, type Theme, type View } from "../common";
+import { GROUND_H, GROUND_Y, W, mulberry, poly, rr, wrap, type PillarView, type Theme, type View } from "../common";
 import { FACES } from "../fonts";
 
 // ─────────── "Cartoon street": ink-outlined Cairo street full of neighbours ───────────
@@ -67,7 +67,8 @@ const TUBES = [
   tube([[362, 575], [2, 684], [362, 684], [2, 792]], 104, 84), // rust
   tube([[318, 337], [498, 337], [2, 464], [182, 464]], 107, 87), // eaten through
 ];
-const SHAFT_H = 2 * TUBES.reduce((sum, t) => sum + t.step, 0); // longer than any pipe on screen
+const ROUNDS = 3;
+const SHAFT_H = ROUNDS * TUBES.reduce((sum, t) => sum + t.step, 0); // longer than any pipe on screen
 
 /** What hangs on the pipes. `x` is counted from the edge of the rim. */
 const THINGS = {
@@ -354,13 +355,11 @@ export function createCartoonTheme(): Theme {
         g.fillStyle = "#f4ecd8";
         for (let row = 0; row < 5; row++) {
           const from = 1.6 + r() * 4;
-          g.beginPath();
-          g.roundRect(from, 0.6 + row * 6, w - 1.6 - r() * 4 - from, 7.4, 2.6);
+          rr(g, from, 0.6 + row * 6, w - 1.6 - r() * 4 - from, 7.4, 2.6);
           g.fill();
         }
         for (let i = 0; i < 5; i++) {
-          g.beginPath();
-          g.roundRect(4 + i * 8.2 + r() * 3, 28, 1.7, 5 + r() * 6, 0.8);
+          rr(g, 4 + i * 8.2 + r() * 3, 28, 1.7, 5 + r() * 6, 0.8);
           g.fill();
         }
         g.translate(w / 2, 16);
@@ -459,6 +458,7 @@ export function createCartoonTheme(): Theme {
       ready: "اتجهّز يا معلّم!",
     },
     trail: "60,54,52",
+    zenith: "38,155,228",
     death: ["60,54,52", "255,255,255", "214,60,50", "255,214,90"],
     additive: false,
     ui: {
@@ -572,11 +572,11 @@ export function createCartoonTheme(): Theme {
           }
           g.drawImage(img, ...CAPS[pal], 0, 0, PIECE_W, capH);
         });
-      /** Two rounds of the five lengths in one picture, first clamp at `y`. The next round would start right below it. */
+      /** A few rounds of the five lengths in one picture, first clamp at `y`. The next round would start right below it. */
       const shaft = (from: number, y: number) =>
         art.stamp(c, `shaft|${from}|${pal}`, x, y - JOINT, PIECE_W, SHAFT_H + JOINT, (g) => {
           let at = 0;
-          for (let i = 0; i < 2 * TUBES.length; i++) {
+          for (let i = 0; i < ROUNDS * TUBES.length; i++) {
             const { at: boxes, step } = TUBES[(from + i) % TUBES.length];
             g.drawImage(img, ...boxes[pal], 0, at, PIECE_W, boxes[pal][3] * PK);
             at += step;
@@ -606,7 +606,7 @@ export function createCartoonTheme(): Theme {
         y += heightOf(HUNG[k % count]) + APART;
       }
       k = p.id * 5 + pal + 7;
-      for (let y = high - 22; y > 0; k += 2) {
+      for (let y = high - 22; y > v.top; k += 2) {
         const name = HUNG[k % count];
         y -= heightOf(name);
         hang(v, img, name, p.id + 2, x, y);

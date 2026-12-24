@@ -34,7 +34,7 @@ const BOMB_H = 378 * K;
 const BOMB_X = (PIPE_W - BOMB_W) / 2;
 const CHAIN_W = 47 * K;
 const CHAIN_H = 83 * K;
-const CHAINS = 6;
+const CHAINS = 10;
 
 /** Outlines in picture pixels, from the open end: how far in from the side, how far from the end. */
 const TOWER_EDGE = [
@@ -197,6 +197,7 @@ export function createBerlinTheme(): Theme {
       ready: "سخّن المحرّك!",
     },
     trail: "96,88,94",
+    zenith: "14,22,42",
     death: ["255,150,50", "255,214,120", "70,62,66", "120,112,116"],
     additive: false,
     ui: {
@@ -286,7 +287,7 @@ export function createBerlinTheme(): Theme {
       art.stamp(c, `tower|${pal}`, p.x, low - K, PIPE_W, TOWER_H, (g) => paintTower(g, img, pal));
 
       const top = high + 2 * K - BOMB_H;
-      if (top > -14)
+      if (top > v.top - 14)
         art.stamp(c, "chain", p.x + (PIPE_W - CHAIN_W) / 2, top + 4 - CHAIN_H * CHAINS, CHAIN_W, CHAIN_H * CHAINS, (g) => {
           for (let i = 0; i < CHAINS; i++) g.drawImage(img, ...CHAIN, 0, i * CHAIN_H, CHAIN_W, CHAIN_H + 0.2);
         });

@@ -32,7 +32,7 @@ const BODY = 33; // cells
 const CAP = 39;
 const CAP_H = 24;
 const PIPE_W = CAP * P;
-const PIPE_H = 250; // cells, longer than any pipe on screen
+const PIPE_H = 330; // cells, longer than any pipe on screen
 
 function paintPipe(c: Ctx, p: Paint, hangs: boolean) {
   /** Cells measured from the open end, so both pipes share one drawing but keep their own light. */
@@ -321,6 +321,7 @@ export function createBirdTheme(): Theme {
       ready: "فرد جناحك!",
     },
     trail: "255,255,255",
+    zenith: "146,222,252",
     death: ["255,224,96", "255,255,255", "234,58,34", "253,235,140"],
     additive: false,
     ui: {

@@ -46,7 +46,7 @@ const CREST: Box = [174, 765, 81, 108];
 const PIPE_W = 70;
 const K = PIPE_W / 168; // game units per picture pixel
 const COLUMN_H = 356; // longer than any column on screen
-const LAMP_H = 366;
+const LAMP_H = 490;
 const BEAM_W = 150;
 const BEAM_H = 190;
 
@@ -199,6 +199,7 @@ export function createMadridTheme(): Theme {
       ready: "سخّن يا إبرا!",
     },
     trail: "255,226,150",
+    zenith: "6,8,52",
     death: ["28,40,92", "226,28,48", "255,255,255", "240,192,78"],
     additive: false,
     ui: {

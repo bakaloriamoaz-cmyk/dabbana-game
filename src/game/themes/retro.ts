@@ -264,7 +264,7 @@ function paintSoil(c: Ctx) {
 
 // ───────────── towers ─────────────
 const TW = 38; // cells: 36 for the battlements and one of outline on each side
-const TOWER_H = 186;
+const TOWER_H = 246; // longer than any tower on screen
 /** One tower, tip at the top (or at the bottom when it hangs). Light always comes from the upper left. */
 function paintTower(c: Ctx, stone: string[], look: number, hangs: boolean) {
   const [base, light, dark, deep, flag, flagLight] = stone;
@@ -423,6 +423,7 @@ export function createRetroTheme(): Theme {
     subtitle: "على أصولها... 8 بت",
     overTitle: "خلصت اللعبة!",
     trail: "255,255,255",
+    zenith: "16,11,50",
     death: ["255,255,255", "255,90,90", "255,220,90", "140,220,255"],
     additive: false,
     ui: {

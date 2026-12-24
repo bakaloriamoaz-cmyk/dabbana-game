@@ -10,14 +10,29 @@
   left: 0;
   display: flex;
   overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-side {
+  display: none; /* shown on wide screens by lg:flex!, which old browsers do not see */
 }
 .game-stage {
   display: flex;
   flex: 1 1 0%;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 0;
   padding: 4px;
+  touch-action: none;
+}
+.game-stage canvas {
+  flex: none;
+}
+.game-edge {
+  display: none;
+}
+.game-edge-below {
+  transform: scaleY(-1);
 }
 
 /* Headings beside the game are written in the font of the current style; it has only its own weight. */

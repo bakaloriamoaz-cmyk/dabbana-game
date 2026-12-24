@@ -27,4 +27,6 @@ function bundledLicenses(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), viteSingleFile(), bundledLicenses()],
+  // Old Android phones run the game in the browser engine they came with.
+  build: { target: ["chrome80", "firefox78", "safari14"] },
 });

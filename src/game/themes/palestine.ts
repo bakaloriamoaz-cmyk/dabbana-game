@@ -285,6 +285,7 @@ export function createPalestineTheme(): Theme {
       ready: "افرد جناحك!",
     },
     trail: "255,255,255",
+    zenith: "82,184,240",
     death: ["32,196,146", "62,70,226", "255,168,36", "84,86,98"],
     additive: false,
     ui: {

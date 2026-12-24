@@ -30,7 +30,7 @@ const BG_START = 146; // so the menu opens on the stone faces
 const HERO_W = 90;
 const HERO_H = (HERO_W * SPRITES.hero[3]) / SPRITES.hero[2];
 const WAVES = 14; // pictures in one ripple of the flames
-const PILLAR_H = 420;
+const PILLAR_H = 490; // longer than any pillar on screen
 const LEDGE_W = SPRITES.ledge[2] * S;
 const SAND_LOOP = LEDGE_W * 2;
 const SAND_H = GROUND_H + 11;
@@ -200,6 +200,7 @@ export function createHokageTheme(): Theme {
       ready: "استعد يا نينجا",
     },
     trail: "255,150,40",
+    zenith: "46,138,232",
     death: ["255,220,90", "255,140,40", "230,60,30", "90,80,80"],
     additive: false,
     ui: {

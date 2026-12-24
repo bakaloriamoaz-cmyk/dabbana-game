@@ -244,6 +244,7 @@ export function createCairoTheme(): Theme {
     subtitle: "عصفورة طايرة بين الفوانيس",
     overTitle: "وقعت العصفورة!",
     trail: "255,245,225",
+    zenith: "15,25,56",
     death: ["255,240,200", "255,120,100", "255,210,110", "200,220,255"],
     additive: true,
     ui: {
@@ -318,7 +319,7 @@ export function createCairoTheme(): Theme {
       const tip = p.gapY - p.gap / 2;
       const cx = p.x + PILLAR_W / 2;
       const neck = tip - LANTERN_H;
-      for (let y = neck + 1; y > -8; y -= ROPE_H) {
+      for (let y = neck + 1; y > v.top - 8; y -= ROPE_H) {
         art.stamp(c, "rope", cx - ROPE_W / 2, y - ROPE_H, ROPE_W, ROPE_H + 0.5, (g) => g.drawImage(img, ...ROPE, 0, 0, ROPE_W, ROPE_H + 0.5));
       }
       const pulse = 0.8 + 0.2 * Math.sin(v.t * 0.07 + p.id);

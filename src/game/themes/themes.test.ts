@@ -8,7 +8,7 @@ const pillar = (over: Partial<PillarView> = {}): PillarView => ({ id: 1, x: 100,
 
 function drawPillar(theme: Theme, p: PillarView): string[] {
   const { ctx, log } = fakeContext();
-  theme.pillar({ c: ctx, art: new Art(), t: 100, bg: 0, flyX: 104, flyY: 300, vy: 0 }, p);
+  theme.pillar({ c: ctx, art: new Art(), t: 100, bg: 0, flyX: 104, flyY: 300, vy: 0, top: 0 }, p);
   return log;
 }
 

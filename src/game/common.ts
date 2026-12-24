@@ -20,6 +20,7 @@ export interface View {
   flyX: number;
   flyY: number;
   vy: number;
+  top: number; // how far up the screen reaches: 0, or above it (negative) on a tall phone
 }
 
 export interface PillarView {
@@ -62,6 +63,7 @@ export interface Theme {
     best?: string;
   };
   trail: string; // "r,g,b"
+  zenith: string; // "r,g,b" of the sky high above the picture, seen on tall screens
   death: string[]; // "r,g,b" list for the crash burst
   additive: boolean; // use additive blending for sparkles
   ui: ThemeUI;
