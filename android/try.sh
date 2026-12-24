@@ -17,7 +17,7 @@ adb logcat -c
 adb shell am start -W -n "$app/.MainActivity"
 sleep 15
 shot 1-menu
-alive "menu"
+alive "the menu"
 
 read -r w h < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
 tap="input tap $((w / 2)) $((h / 2))"
@@ -26,8 +26,11 @@ adb shell "$tap; sleep 1; $tap; sleep 0.2; $tap; sleep 0.3; $tap; screencap -p /
 adb pull /data/local/tmp/play.png screenshots/2-play.png
 alive "playing"
 
-# out to the home screen and in again: the run waits, paused
-adb shell "$tap; sleep 0.5; $tap; sleep 1; $tap; sleep 0.2; $tap; sleep 0.2; input keyevent KEYCODE_HOME"
+# out to the home screen in the middle of a run, and in again: the run waits, paused
+adb shell am force-stop "$app"
+adb shell am start -W -n "$app/.MainActivity"
+sleep 12
+adb shell "$tap; sleep 1; $tap; input keyevent KEYCODE_HOME"
 sleep 2
 adb shell am start -W -n "$app/.MainActivity"
 sleep 3

@@ -102,6 +102,15 @@ npm run typecheck  # فحص الأنواع لوحده
 
 مع كل Pull Request الملفات دي بتتبني من غير ما تتنشر، والـ APK بيتجرّب لوحده على محاكي أندرويد قديم وجديد (`android/try.sh`).
 
+**مفتاح توقيع الـ APK:** أندرويد بينزّل النسخة الجديدة فوق القديمة بس لو الاتنين متوقّعين بنفس المفتاح، والمفتاح مش موجود في المشروع. بيتحط مرة واحدة في **Settings** ← **Secrets and variables** ← **Actions** ← **New repository secret** باسم `ANDROID_KEYSTORE`، وقيمته ملف المفتاح (PKCS12، والـ alias وكلمة السر `dabbana`) متحوّل base64. من غيره الـ Pull Request بيطلّع APK للتجربة بس، والنشر بيقف. احتفظ بنسخة من الملف في مكان أمان: لو ضاع مش هتقدر تطلّع تحديث فوق النسخ القديمة.
+
+لو عايز تعمل مفتاح جديد:
+
+```bash
+keytool -genkeypair -keystore dabbana.p12 -storetype PKCS12 -storepass dabbana -alias dabbana -keyalg RSA -keysize 3072 -validity 18000 -dname "CN=My Name"
+base64 -w0 dabbana.p12   # دي قيمة الـ secret
+```
+
 ### الطريقة 2: بناء الـ EXE على جهاز ويندوز
 
 ثبّت [Node.js 20.19+](https://nodejs.org) وبعدين دوس مرتين على `desktop/build-windows.bat`. الناتج هيبقى في `desktop/release`.

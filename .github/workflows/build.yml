@@ -83,12 +83,29 @@ jobs:
         working-directory: desktop
         run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
 
+      # Without the key every build would count as a different app, and could not be installed over the last one.
+      - name: Get the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            base64 -di <<< "$KEYSTORE" > "$RUNNER_TEMP/dabbana.p12"
+            echo "DABBANA_KEYSTORE=$RUNNER_TEMP/dabbana.p12" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            echo "::warning title=No signing key::This .apk is only for trying out. Add the secret ANDROID_KEYSTORE, see README.md."
+          else
+            echo "::error title=No signing key::Add the secret ANDROID_KEYSTORE before publishing, see README.md."
+            exit 1
+          fi
+
       - name: Build .apk
         working-directory: android
         run: |
           ./gradlew --no-daemon assembleRelease > log.txt 2>&1 || { echo "::error::$(grep -vE '^\s*$' log.txt | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           mkdir release
           cp app/build/outputs/apk/release/app-release.apk "release/Dabbana-Android-$(node -p "require('../desktop/package.json').version").apk"
+          signer=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs release/*.apk | grep -m1 'SHA-256')
+          echo "::notice title=Signed by::$signer"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
@@ -106,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [21, 28, 30, 36]
+        api: [30, 31, 33, 36]
     steps:
       - uses: actions/checkout@v7
 

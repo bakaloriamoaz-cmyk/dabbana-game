@@ -10,7 +10,8 @@ if (!new File(web, "index.html").exists()) {
     throw new GradleException("dist/index.html not found. Run `npm run build` in the project root first.")
 }
 
-// Android only installs an update over the old app when both are signed with the same key.
+// Android only installs an update over the old app when both are signed with the same key. It is kept out
+// of the repository; the password is only there because the file format wants one.
 def keystore = System.getenv("DABBANA_KEYSTORE")
 
 android {
@@ -34,9 +35,9 @@ android {
         if (keystore) {
             release {
                 storeFile = file(keystore)
-                storePassword = System.getenv("DABBANA_KEYSTORE_PASSWORD")
+                storePassword = "dabbana"
                 keyAlias = "dabbana"
-                keyPassword = System.getenv("DABBANA_KEYSTORE_PASSWORD")
+                keyPassword = "dabbana"
             }
         }
     }

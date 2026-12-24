@@ -96,10 +96,10 @@ public class MainActivity extends Activity {
         if (focused) hideBars();
     }
 
-    @SuppressWarnings("deprecation") // the only way before Android 11
+    @SuppressWarnings("deprecation") // Android 11 has the newer way, but shows the buttons again when the player comes back
     private void hideBars() {
         View root = getWindow().getDecorView();
-        if (Build.VERSION.SDK_INT >= 30) {
+        if (Build.VERSION.SDK_INT >= 31) {
             getWindow().setDecorFitsSystemWindows(false);
             WindowInsetsController bars = root.getWindowInsetsController();
             if (bars == null) return;
