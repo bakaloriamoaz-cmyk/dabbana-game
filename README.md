@@ -102,13 +102,12 @@ npm run typecheck  # فحص الأنواع لوحده
 
 مع كل Pull Request الملفات دي بتتبني من غير ما تتنشر، والـ APK بيتجرّب لوحده على محاكي أندرويد قديم وجديد (`android/try.sh`).
 
-**مفتاح توقيع الـ APK:** أندرويد بينزّل النسخة الجديدة فوق القديمة بس لو الاتنين متوقّعين بنفس المفتاح، والمفتاح مش موجود في المشروع. بيتحط مرة واحدة في **Settings** ← **Secrets and variables** ← **Actions** ← **New repository secret** باسم `ANDROID_KEYSTORE`، وقيمته ملف المفتاح (PKCS12، والـ alias وكلمة السر `dabbana`) متحوّل base64. من غيره الـ Pull Request بيطلّع APK للتجربة بس، والنشر بيقف. احتفظ بنسخة من الملف في مكان أمان: لو ضاع مش هتقدر تطلّع تحديث فوق النسخ القديمة.
+**مفتاح توقيع الـ APK:** أندرويد بينزّل النسخة الجديدة فوق القديمة بس لو الاتنين متوقّعين بنفس المفتاح. الشهادة العلنية في `android/certificate.pem`، والمفتاح السري نفسه مش موجود في المشروع: بيتحط مرة واحدة في **Settings** ← **Secrets and variables** ← **Actions** ← **New repository secret** باسم `ANDROID_KEY`. من غيره الـ Pull Request بيطلّع APK للتجربة بس، والنشر بيقف. احتفظ بنسخة منه في مكان أمان: لو ضاع مش هتقدر تطلّع تحديث فوق النسخ القديمة.
 
-لو عايز تعمل مفتاح جديد:
+لو عملت نسختك الخاصة من المشروع، اعمل مفتاح جديد وحط محتوى `key.pem` كله في الـ secret (وما ترفعوش مع المشروع):
 
 ```bash
-keytool -genkeypair -keystore dabbana.p12 -storetype PKCS12 -storepass dabbana -alias dabbana -keyalg RSA -keysize 3072 -validity 18000 -dname "CN=My Name"
-base64 -w0 dabbana.p12   # دي قيمة الـ secret
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout key.pem -out android/certificate.pem -days 18000 -subj "/CN=My Name"
 ```
 
 ### الطريقة 2: بناء الـ EXE على جهاز ويندوز
