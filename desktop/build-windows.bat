@@ -1,5 +1,5 @@
 @echo off
-REM Builds the El-Dabbana El-Tayyara .exe files on your own Windows PC.
+REM Builds the Flappy Anything .exe files on your own Windows PC.
 REM Requires Node.js 20.19+ (https://nodejs.org). Run this file from anywhere.
 setlocal
 cd /d "%~dp0\.."

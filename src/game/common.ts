@@ -1,4 +1,4 @@
-import type { Art } from "./art";
+import type { Art, TextStyle } from "./art";
 
 // Shared constants, types and tiny canvas helpers used by the engine and all visual themes.
 
@@ -9,7 +9,7 @@ export const GROUND_Y = H - GROUND_H;
 export const PILLAR_W = 64;
 export const LOOP = 720; // width of a seamlessly repeating background tile
 
-export type ThemeId = "bird" | "palestine" | "cairo" | "moth" | "retro" | "hokage" | "cartoon" | "berlin" | "madrid";
+export type ThemeId = "classic" | "bird" | "palestine" | "cairo" | "moth" | "retro" | "hokage" | "cartoon" | "berlin" | "madrid";
 
 /** Read-only snapshot of the game handed to the themes when drawing. */
 export interface View {
@@ -21,6 +21,7 @@ export interface View {
   flyY: number;
   vy: number;
   top: number; // how far up the screen reaches: 0, or above it (negative) on a tall phone
+  run: number; // goes up with every new try, for styles that look a bit different each time
 }
 
 export interface PillarView {
@@ -40,6 +41,31 @@ export interface ThemeUI {
   p1: string;
   border: string;
   band: boolean; // tent-cloth band on the result panel
+  /** Lettering of the big words, for a style that does not want them all alike. */
+  heads?: Record<"ready" | "over" | "pause", TextStyle>;
+}
+
+export type IconName = "pause" | "play" | "sound" | "mute" | "next" | "prev";
+export interface Result {
+  title: string;
+  score: number;
+  best: number;
+  newBest: boolean;
+  tier: number; // medal: 0 to 3, or -1 for none
+  next: string; // which medal comes next, and at how many points
+}
+/** Buttons and panels, for a style that does not use the glossy ones of the engine. All sizes are in game units. */
+export interface Controls {
+  button(v: View, x: number, y: number, w: number, h: number, label: string, primary: boolean, hover: boolean): void;
+  icon(v: View, cx: number, cy: number, name: IconName, hover: boolean): void;
+  /** The name of the style, with a row of dots that shows which one of `count` it is. */
+  picker(v: View, x: number, y: number, w: number, h: number, label: string, index: number, count: number, hover: boolean): void;
+  /** The result, w wide from (x, y); `y + bottom` is where the buttons start. */
+  result(v: View, x: number, y: number, w: number, bottom: number, r: Result): void;
+  /** Shows, around (x, y), that a tap makes the bird fly. */
+  tap(v: View, x: number, y: number): void;
+  /** Two lines about the keys, on the ground at height y. */
+  help(v: View, y: number, lines: [string, string]): void;
 }
 
 export interface Theme {
@@ -62,8 +88,14 @@ export interface Theme {
     readyHint?: string;
     best?: string;
   };
+  /** Draws the title on the menu with its middle at height y, instead of `title` in plain letters. */
+  logo?(v: View, y: number): void;
+  controls?: Controls;
+  /** No sparks and no feathers, as in the first games of this kind. */
+  plain?: boolean;
   trail: string; // "r,g,b"
-  zenith: string; // "r,g,b" of the sky high above the picture, seen on tall screens
+  /** "r,g,b" of the sky high above the picture, seen on tall screens. */
+  zenith: string | ((v: View) => string);
   death: string[]; // "r,g,b" list for the crash burst
   additive: boolean; // use additive blending for sparkles
   ui: ThemeUI;

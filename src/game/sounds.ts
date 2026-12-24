@@ -140,6 +140,39 @@ function line(notes: string, step: number, play: (t: number, f: number) => void)
   notes.split(" ").forEach((n, i) => play(i * step, hz(n)));
 }
 
+// ───────────── the classic: a dry flap, a bright double ding, a slap and a slide ─────────────
+const ding = (k: Kit, t: number, notes: [string, string], vol = 1) => {
+  k.tone({ t, d: 0.09, f: hz(notes[0]), type: "triangle", vol, a: 0.003, hold: true });
+  k.tone({ t: t + 0.08, d: 0.34, f: hz(notes[1]), type: "triangle", vol, a: 0.003 });
+  k.tone({ t: t + 0.08, d: 0.2, f: hz(notes[1]) * 2, vol: vol * 0.25, a: 0.003 });
+};
+const classic: SoundSet = {
+  flap: [0.12, 0.26, (k) => {
+    k.noise({ d: 0.05, f: 700, to: 1700, type: "bandpass", q: 0.8, vol: 0.8, a: 0.012 });
+    k.noise({ t: 0.04, d: 0.07, f: 1500, to: 520, type: "bandpass", q: 0.8, a: 0.01 });
+  }],
+  score: [0.44, 0.2, (k) => ding(k, 0, ["B5", "E6"])],
+  level: [0.86, 0.2, (k) => {
+    ding(k, 0, ["B5", "E6"], 0.8);
+    ding(k, 0.2, ["E6", "G#6"], 0.9);
+    ding(k, 0.4, ["G#6", "B6"]);
+  }],
+  hit: [0.2, 0.55, (k) => {
+    k.noise({ d: 0.045, f: 1900, type: "bandpass", q: 0.6 });
+    k.noise({ d: 0.16, f: 900, to: 240, vol: 0.8 });
+    k.thump(230, 0.9, 0, 0.14);
+  }],
+  fall: [0.62, 0.15, (k) => {
+    k.tone({ t: 0.1, d: 0.5, f: 1250, to: 210, type: "triangle", a: 0.02, hold: true });
+    k.tone({ t: 0.1, d: 0.5, f: 1262, to: 214, vol: 0.5, a: 0.02, hold: true });
+  }],
+  thud: [0.16, 0.4, (k) => {
+    k.thump(150, 1, 0, 0.13);
+    k.noise({ d: 0.09, f: 620, vol: 0.6 });
+  }],
+  click: [0.2, 0.2, (k) => k.noise({ d: 0.19, f: 420, to: 2600, type: "bandpass", q: 1.1, a: 0.09 })], // a page swishes past
+};
+
 // ───────────── park of pipes: small wings, songbirds and hollow steel ─────────────
 const chirp = (k: Kit, t: number, f: number, n: number, vol: number) => {
   for (let i = 0; i < n; i++) k.tone({ t: t + i * 0.085, d: 0.07, f: f * (1 + (i % 2) * 0.12), to: f * 1.35, vol, a: 0.012 });
@@ -474,4 +507,4 @@ const madrid: SoundSet = {
 };
 
 /** One set per style; the compiler complains when a new style has none. */
-export const SOUNDS: Record<ThemeId, SoundSet> = { bird, palestine, cairo, moth, retro, hokage, cartoon, berlin, madrid };
+export const SOUNDS: Record<ThemeId, SoundSet> = { classic, bird, palestine, cairo, moth, retro, hokage, cartoon, berlin, madrid };

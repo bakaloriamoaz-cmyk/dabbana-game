@@ -13,7 +13,7 @@ function strip() {
 
 function scene(over: Partial<Scene> = {}): Scene {
   const { ctx } = fakeContext(false);
-  const view: View = { c: ctx, art: new Art(), t: 0, bg: 0, flyX: 104, flyY: 300, vy: 0, top: 0 };
+  const view: View = { c: ctx, art: new Art(), t: 0, bg: 0, flyX: 104, flyY: 300, vy: 0, top: 0, run: 0 };
   return { view, theme: createThemes()[0], pillars: () => undefined, flyer: () => undefined, jolt: [0, 0], veils: [], ...over };
 }
 

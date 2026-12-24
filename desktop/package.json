@@ -1,8 +1,8 @@
 {
-  "name": "dabbana-desktop",
-  "productName": "Flying Dabbana",
-  "version": "1.0.0",
-  "description": "El-Dabbana El-Tayyara – a Cairo-themed one-button flyer that works fully offline.",
+  "name": "flappy-anything-desktop",
+  "productName": "Flappy Anything",
+  "version": "2.0.0",
+  "description": "Flappy Anything – a one-button flyer with ten looks that works fully offline.",
   "main": "main.cjs",
   "author": "Dabbana Games",
   "license": "MIT",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "com.dabbana.flyinggame",
-    "productName": "Flying Dabbana",
+    "productName": "Flappy Anything",
     "copyright": "Dabbana Games",
     "directories": {
       "output": "release",
@@ -36,13 +36,13 @@
       ]
     },
     "portable": {
-      "artifactName": "Dabbana-Portable-${version}.exe"
+      "artifactName": "Flappy-Anything-Portable-${version}.exe"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "artifactName": "Dabbana-Setup-${version}.exe"
+      "artifactName": "Flappy-Anything-Setup-${version}.exe"
     }
   }
 }

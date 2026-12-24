@@ -43,7 +43,7 @@ const DIGITS = [
   [".####.", "##..##", "##..##", ".#####", "....##", "....##", "....##", ".####."],
 ];
 
-interface ScoreLook {
+interface DigitLook {
   P: number;
   ink: string;
   /** Size of one digit dot, in cells. */
@@ -55,44 +55,55 @@ interface ScoreLook {
   side?: string;
 }
 
-/** Big score in blocky digits; they grow for a moment on each point. */
-export function pixelScore(v: View, score: number, pop: number, { P, ink, dot, edge, color, side }: ScoreLook) {
-  const s = String(score);
-  const k = pop > 0.4 ? dot + 1 : dot;
-  const glyphs = [...s].map((d) => DIGITS[+d]);
-  const w = glyphs.reduce((sum, g) => sum + (g[0].length + 1) * k, -k) + edge * 2;
-  const h = 8 * k + edge * 2 + (side ? 2 : 0);
+/** Room that a number takes, in cells. */
+export function digitSize(n: number, { dot, edge, side }: Pick<DigitLook, "dot" | "edge" | "side">) {
+  const w = [...String(n)].reduce((sum, d) => sum + (DIGITS[+d][0].length + 1) * dot, -dot) + edge * 2;
+  return { w, h: 8 * dot + edge * 2 + (side ? 2 : 0) };
+}
+
+/** A number in blocky, outlined digits, from the corner (0, 0). */
+export function paintDigits(c: Ctx, n: number, { P, ink, dot: k, edge, color, side }: DigitLook) {
   const { cell } = pixels(P, ink);
-  v.art.stamp(
-    v.c,
-    `score|${s}|${k}`,
-    W / 2 - (w * P) / 2,
-    66,
-    w * P,
-    h * P,
-    (c) => {
-      const draw = (grow: number, dy: number, col: (row: number) => string) => {
-        let x = edge;
-        for (const g of glyphs) {
-          g.forEach((line, row) => {
-            for (let i = 0; i < line.length; i++) {
-              if (line[i] !== "#") continue;
-              // the outline is cut at the corners, so the digits look rounded
-              cell(c, x + i * k - grow, edge + row * k + dy - grow + 1, k + grow * 2, k + grow * 2 - 2, col(row));
-              cell(c, x + i * k - grow + 1, edge + row * k + dy - grow, k + grow * 2 - 2, k + grow * 2, col(row));
-              if (!grow) cell(c, x + i * k, edge + row * k + dy, k, k, col(row));
-            }
-          });
-          x += (g[0].length + 1) * k;
+  const draw = (grow: number, dy: number, col: (row: number) => string) => {
+    let x = edge;
+    for (const d of String(n)) {
+      const g = DIGITS[+d];
+      g.forEach((line, row) => {
+        for (let i = 0; i < line.length; i++) {
+          if (line[i] !== "#") continue;
+          // the outline is cut at the corners, so the digits look rounded
+          cell(c, x + i * k - grow, edge + row * k + dy - grow + 1, k + grow * 2, k + grow * 2 - 2, col(row));
+          cell(c, x + i * k - grow + 1, edge + row * k + dy - grow, k + grow * 2 - 2, k + grow * 2, col(row));
+          if (!grow) cell(c, x + i * k, edge + row * k + dy, k, k, col(row));
         }
-      };
-      draw(edge, 0, () => ink);
-      if (side) {
-        draw(edge, 2, () => ink);
-        draw(0, 2, () => side);
-      }
-      draw(0, 0, color);
-    },
-    P,
-  );
+      });
+      x += (g[0].length + 1) * k;
+    }
+  };
+  draw(edge, 0, () => ink);
+  if (side) {
+    draw(edge, 2, () => ink);
+    draw(0, 2, () => side);
+  }
+  draw(0, 0, color);
+}
+
+/** Big score at the top of the picture; the digits grow for a moment on each point. */
+export function pixelScore(v: View, score: number, pop: number, look: DigitLook) {
+  const { P } = look;
+  const dot = pop > 0.4 ? look.dot + 1 : look.dot;
+  const { w, h } = digitSize(score, { ...look, dot });
+  v.art.stamp(v.c, `score|${score}|${dot}`, W / 2 - (w * P) / 2, 66, w * P, h * P, (c) => paintDigits(c, score, { ...look, dot }), P);
+}
+
+/** Paints a picture written as rows of letters, one per cell; `colors` says what each letter stands for. */
+export function sprite(c: Ctx, P: number, rows: string[], colors: Record<string, string>, x = 0, y = 0) {
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const col = colors[row[i]];
+      if (!col) continue;
+      c.fillStyle = col;
+      c.fillRect((x + i) * P, (y + j) * P, P, P);
+    }
+  });
 }

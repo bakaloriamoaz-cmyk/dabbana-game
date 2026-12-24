@@ -3,13 +3,13 @@ import { createThemes } from "./themes";
 import { circleHitsPoly, gapAt, speedAt } from "./rules";
 import { Art, drawText, type TextStyle } from "./art";
 import { Edges } from "./edges";
-import { GROUND_Y, H, PILLAR_W, W, diamond, poly, rr, star8, type PillarView, type Theme, type View } from "./common";
+import { GROUND_Y, H, PILLAR_W, W, diamond, poly, rr, star8, type IconName, type PillarView, type Theme, type View } from "./common";
 import { FACES, type Face } from "./fonts";
 import { Quality } from "./quality";
 
 export { W, H } from "./common";
 
-// ───────────────────── الدبّانة الطيّارة – game engine ─────────────────────
+// ───────────────────── Flappy Anything – game engine ─────────────────────
 // An original one-button flyer. The rules/physics live here; every look is a theme.
 // Everything is drawn on a canvas. Whatever does not change from frame to frame is painted once
 // (see art.ts) and then copied, which keeps slow machines smooth. The sounds are synthesized and
@@ -22,7 +22,7 @@ const FLAP_V = -7.2;
 const MAX_FALL = 10.5;
 const SPACING = 205;
 const STEP = 1000 / 60;
-const THEME_KEY = "dabbana-theme";
+const THEME_KEY = "flappy-style"; // a new name, so that everyone starts once in the new main style
 const QUALITY_KEY = "dabbana-quality";
 /** Ticks the result screen ignores restart/menu presses, so the last frantic flaps don't skip it. */
 const OVER_GUARD = 20;
@@ -58,6 +58,7 @@ interface Particle {
 }
 const TENT_COLORS = ["#c8372d", "#e8b32f", "#1f8a8a", "#e8e0c8"];
 
+const HELP: [string, string] = ["مسافة · ضغطة · لمسة = رفرفة", "P وقفة   M صوت   F ملء الشاشة   T ستايل"];
 const PAUSE_VEIL = "rgba(25,8,35,0.62)";
 const MEDALS: { name: string; at: number; c0: string; c1: string }[] = [
   { name: "برونزية", at: 10, c0: "#f6c08e", c1: "#b3622f" },
@@ -131,7 +132,7 @@ export class Game {
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("Canvas 2D not supported");
     this.ctx = ctx;
-    this.view = { c: ctx, art: this.art, t: 0, bg: 0, flyX: this.flyX, flyY: this.flyY, vy: 0, top: 0 };
+    this.view = { c: ctx, art: this.art, t: 0, bg: 0, flyX: this.flyX, flyY: this.flyY, vy: 0, top: 0, run: 0 };
     this.themes = createThemes();
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -352,6 +353,7 @@ export class Game {
   }
 
   private resetRun() {
+    if (this.mode === "over") this.view.run++;
     this.score = 0;
     this.newBest = false;
     this.pillars = [];
@@ -401,7 +403,7 @@ export class Game {
     this.vy = FLAP_V;
     this.flapT = 14;
     this.sfx.play("flap", 0.95 + Math.random() * 0.1);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 4 && !this.theme.plain; i++) {
       this.parts.push({
         x: this.flyX - 6,
         y: this.flyY + 6,
@@ -480,7 +482,7 @@ export class Game {
       if (this.vy < 0) this.vy = 0;
     }
 
-    if (this.t % 4 === 0) {
+    if (this.t % 4 === 0 && !this.theme.plain) {
       this.parts.push({
         x: this.flyX - 14,
         y: this.flyY + 1,
@@ -527,7 +529,7 @@ export class Game {
         this.score++;
         this.pop = 1;
         this.sfx.play(this.score % 10 === 0 ? "level" : "score");
-        for (let k = 0; k < 7; k++) {
+        for (let k = 0; k < 7 && !this.theme.plain; k++) {
           const a = Math.random() * 6.28;
           this.parts.push({
             x: this.flyX,
@@ -567,7 +569,7 @@ export class Game {
     this.shake = 12;
     this.flash = 1;
     const colors = this.theme.death;
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 26 && !this.theme.plain; i++) {
       const a = Math.random() * 6.28;
       const s = 1 + Math.random() * 4.5;
       this.parts.push({
@@ -635,6 +637,8 @@ export class Game {
   private button(id: BtnId, x: number, y: number, w: number, h: number, label: string, primary: boolean) {
     this.buttons.push({ id, x, y, w, h });
     const hov = this.hover === id;
+    const own = this.theme.controls;
+    if (own) return own.button(this.view, x, y, w, h, label, primary, hov);
     this.art.stamp(this.ctx, `btn|${label}|${w}|${h}|${primary}|${hov}`, x - 4, y - 5, w + 8, h + 14, (c) => {
       c.translate(4, 5);
       const dy = hov ? -2 : 0;
@@ -693,7 +697,17 @@ export class Game {
     });
   }
 
+  /** A round button in the look of the style. True if the style has drawn it itself. */
+  private ownIcon(id: BtnId, cx: number, cy: number, r: number, name: IconName): boolean {
+    const own = this.theme.controls;
+    if (!own) return false;
+    this.buttons.push({ id, x: cx - r, y: cy - r, w: r * 2, h: r * 2 });
+    own.icon(this.view, cx, cy, name, this.hover === id);
+    return true;
+  }
+
   private iconButton(id: BtnId, cx: number, cy: number, icon: "pause" | "play" | "sound" | "mute") {
+    if (this.ownIcon(id, cx, cy, 18, icon)) return;
     this.roundBtn(id, icon, cx, cy, 18, (c) => {
       if (icon === "pause") {
         c.fillRect(-6, -7, 4.5, 14);
@@ -832,14 +846,17 @@ export class Game {
   private drawUI() {
     const c = this.ctx;
     const ui = this.theme.ui;
+    const head = (what: "ready" | "pause"): TextStyle =>
+      ui.heads?.[what] ?? { fill: ui.t0, fill2: ui.t1, stroke: ui.stroke, lw: 9, glow: ui.glow };
     switch (this.mode) {
       case "menu":
         this.drawMenu();
         break;
       case "ready":
-        this.text(this.theme.strings?.ready ?? "اتجهّز!", W / 2, 140, 46, { fill: ui.t0, fill2: ui.t1, stroke: ui.stroke, lw: 9, glow: ui.glow });
+        this.text(this.theme.strings?.ready ?? "اتجهّز!", W / 2, 140, 46, head("ready"));
         this.text(this.theme.strings?.readyHint ?? (this.touch ? "المس الشاشة عشان تطيّر" : "دوس مسافة أو اضغط عشان تطيّر"), W / 2, 192, 17, { fill: "#fff", stroke: ui.stroke, lw: 5 });
-        {
+        if (this.theme.controls) this.theme.controls.tap(this.view, W / 2, 440);
+        else {
           const k = (this.t % 60) / 60;
           c.save();
           c.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`;
@@ -855,8 +872,8 @@ export class Game {
           c.strokeStyle = ui.stroke;
           c.stroke();
           c.restore();
+          this.text("دوس", W / 2, 494, 18, { fill: "#fff", stroke: ui.stroke, lw: 5 });
         }
-        this.text("دوس", W / 2, 494, 18, { fill: "#fff", stroke: ui.stroke, lw: 5 });
         break;
       case "playing":
       case "dying":
@@ -870,7 +887,7 @@ export class Game {
     if (this.mode === "paused") {
       c.fillStyle = PAUSE_VEIL;
       c.fillRect(-10, -10, W + 20, H + 20);
-      this.text("وقفة", W / 2, 250, 56, { fill: ui.t0, fill2: ui.t1, stroke: ui.stroke, lw: 9, glow: ui.glow });
+      this.text("وقفة", W / 2, 250, 56, head("pause"));
       this.button("resume", 100, 300, 160, 54, "كمّل", true);
       this.text(this.touch ? "أو المس أي مكان" : "أو دوس P", W / 2, 380, 15, { fill: "rgba(255,255,255,0.8)" });
     }
@@ -895,6 +912,7 @@ export class Game {
   }
 
   private arrow(id: BtnId, cx: number, cy: number, dir: 1 | -1) {
+    if (this.ownIcon(id, cx, cy, 18, dir > 0 ? "next" : "prev")) return;
     this.roundBtn(id, `arrow${dir}`, cx, cy, 17, (c) => {
       poly(c, [
         [dir * 6, 0],
@@ -909,7 +927,9 @@ export class Game {
     const ui = this.theme.ui;
     this.buttons.push({ id: "themeNext", x: 74, y, w: 212, h: 42 });
     const hov = this.hover === "themeNext";
-    this.art.stamp(this.ctx, `picker|${hov}`, 72, y - 2, 216, 46, (c) => {
+    const own = this.theme.controls;
+    if (own) own.picker(this.view, 74, y, 212, 42, this.theme.label, this.themeIdx, this.themes.length, hov);
+    else this.art.stamp(this.ctx, `picker|${hov}`, 72, y - 2, 216, 46, (c) => {
       c.translate(2, 2);
       rr(c, 0, 0, 212, 42, 21);
       c.fillStyle = hov ? "rgba(255,255,255,0.22)" : "rgba(22,10,34,0.58)";
@@ -938,24 +958,30 @@ export class Game {
     const title = { fill: ui.t0, fill2: ui.t1, stroke: ui.stroke, lw: 13, glow: ui.glow, max: W - 34 };
     const face = this.art.face;
     const lead = 72 + (face.lead ?? 0);
-    this.text(th.title[0], W / 2, 186 - lead + bob, 68 * face.title, title);
-    this.text(th.title[1], W / 2, 186 + bob, 68 * face.title, title);
+    if (th.logo) th.logo(this.view, 152 + bob);
+    else {
+      this.text(th.title[0], W / 2, 186 - lead + bob, 68 * face.title, title);
+      this.text(th.title[1], W / 2, 186 + bob, 68 * face.title, title);
+    }
     this.text(th.subtitle, W / 2, 238 + bob, 18, { fill: "#fff", stroke: ui.stroke, lw: 5 });
-    c.fillStyle = ui.t0;
-    star8(c, 34, 238 + bob, 8, this.t * 0.01);
-    c.fill();
-    star8(c, W - 34, 238 + bob, 8, -this.t * 0.01);
-    c.fill();
-    this.drawPicker(387);
+    if (!th.controls) {
+      c.fillStyle = ui.t0;
+      star8(c, 34, 238 + bob, 8, this.t * 0.01);
+      c.fill();
+      star8(c, W - 34, 238 + bob, 8, -this.t * 0.01);
+      c.fill();
+    }
+    this.drawPicker(th.controls ? 382 : 387);
     this.button("play", 90, 436, 180, 54, th.strings?.play ?? "يلّا بينا", true);
     this.text(`${th.strings?.best ?? "أحسن نتيجة"}: ${this.best}`, W / 2, 530, 20, { fill: ui.t0, stroke: ui.stroke, lw: 5 });
     if (this.touch) return;
+    if (th.controls) return th.controls.help(this.view, GROUND_Y + 48, HELP);
     this.art.stamp(c, "help", 34, GROUND_Y + 51, W - 68, 35, (g) => {
       rr(g, 0, 0, W - 68, 35, 14);
       g.fillStyle = "rgba(22,10,34,0.62)";
       g.fill();
-      this.write(g, "مسافة · ضغطة · لمسة = رفرفة", W / 2 - 34, 11, 13, { fill: "#fff3d8" });
-      this.write(g, "P وقفة   M صوت   F ملء الشاشة   T ستايل", W / 2 - 34, 27, 12, { fill: "#fff3d8", max: W - 92 });
+      this.write(g, HELP[0], W / 2 - 34, 11, 13, { fill: "#fff3d8" });
+      this.write(g, HELP[1], W / 2 - 34, 27, 12, { fill: "#fff3d8", max: W - 92 });
     });
   }
 
@@ -968,12 +994,18 @@ export class Game {
     const k = Math.min(1, this.overT / 18);
     const ease = 1 - Math.pow(1 - k, 3);
     const title = this.overTitle || this.theme.overTitle;
+    let tier = -1;
+    for (let i = 0; i < MEDALS.length; i++) if (this.score >= MEDALS[i].at) tier = i;
+    const { score, best, newBest } = this;
+    const next = tier < MEDALS.length - 1 ? `الجاية: ${MEDALS[tier + 1].at}` : "";
+    const own = this.theme.controls;
     c.save();
     c.globalAlpha = Math.min(1, this.overT / 10);
     c.translate(0, Math.round((1 - ease) * 60 * this.px) / this.px);
-    this.art.stamp(c, `over|${title}|${this.score}|${this.best}|${this.newBest}`, px - 4, py - 4, pw + 8, ph + 16, (g) => {
+    if (own) own.result(this.view, px, py, pw, 270, { title, score, best, newBest, tier, next: next || MEDALS[tier].name });
+    else this.art.stamp(c, `over|${title}|${this.score}|${this.best}|${this.newBest}`, px - 4, py - 4, pw + 8, ph + 16, (g) => {
       g.translate(4, 4);
-      this.paintResult(g, pw, ph, title);
+      this.paintResult(g, pw, ph, title, tier, next);
     });
     this.button("retry", 52, py + 270, 142, 48, this.theme.strings?.retry ?? "من تاني", true);
     this.button("menu", 202, py + 270, 102, 48, this.theme.strings?.menu ?? "القائمة", false);
@@ -981,7 +1013,7 @@ export class Game {
   }
 
   /** The result panel without its buttons, w×h from (0, 0). */
-  private paintResult(c: CanvasRenderingContext2D, w: number, h: number, title: string) {
+  private paintResult(c: CanvasRenderingContext2D, w: number, h: number, title: string, tier: number, next: string) {
     const ui = this.theme.ui;
     rr(c, 0, 8, w, h, 24);
     c.fillStyle = "rgba(0,0,0,0.35)";
@@ -1021,11 +1053,9 @@ export class Game {
       this.write(c, "★ رقم قياسي جديد ★", w / 2, 83, 13, { fill: "#fff" });
     }
 
-    let tier = -1;
-    for (let i = 0; i < MEDALS.length; i++) if (this.score >= MEDALS[i].at) tier = i;
     this.paintMedal(c, 62, 166, 36, tier);
     this.write(c, tier >= 0 ? MEDALS[tier].name : "مفيش ميدالية", 62, 220, 14, { fill: tier >= 0 ? "#fff3c4" : "#d5c8df" });
-    if (tier < MEDALS.length - 1) this.write(c, `الجاية: ${MEDALS[tier + 1].at}`, 62, 240, 12, { fill: "#d5c8df" });
+    if (next) this.write(c, next, 62, 240, 12, { fill: "#d5c8df" });
 
     this.write(c, "النتيجة", 186, 124, 14, { fill: "#e4d6ee" });
     this.write(c, String(this.score), 186, 156, 40, { fill: "#fff" });

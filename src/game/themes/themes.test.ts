@@ -8,13 +8,13 @@ const pillar = (over: Partial<PillarView> = {}): PillarView => ({ id: 1, x: 100,
 
 function drawPillar(theme: Theme, p: PillarView): string[] {
   const { ctx, log } = fakeContext();
-  theme.pillar({ c: ctx, art: new Art(), t: 100, bg: 0, flyX: 104, flyY: 300, vy: 0, top: 0 }, p);
+  theme.pillar({ c: ctx, art: new Art(), t: 100, bg: 0, flyX: 104, flyY: 300, vy: 0, top: 0, run: 0 }, p);
   return log;
 }
 
 describe("theme list", () => {
   it("starts with the style documented as the default", () => {
-    expect(createThemes()[0].id).toBe("bird");
+    expect(createThemes()[0].id).toBe("classic");
   });
 
   it("has unique ids (they are the save-file keys)", () => {

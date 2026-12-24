@@ -15,6 +15,8 @@ export interface TextStyle {
   stroke?: string;
   lw?: number;
   glow?: string;
+  /** Second outline between the letters and `stroke`. Only for lettering in dots, where `fill2` colours the lower edges. */
+  rim?: string;
   /** Longer text is written smaller, to stay within this width. */
   max?: number;
 }
@@ -41,8 +43,61 @@ function inkOf(c: Ctx, face: Face, s: string, size: number, max = Infinity) {
   return { size: size * k, w: m.width * k, h: up + down, lift: (up - down) / 2 };
 }
 
+/** Size of the dots that text of this size is made of: big words match the pictures, small print is finer, and the smallest has none. */
+const dotSize = (size: number) => (size >= 40 ? 2.5 : size >= 13.5 ? 1.25 : 0);
+
+/**
+ * Writes in square dots: the letters are drawn very small, and every dot they cover for the most part is set.
+ * False if this browser (or the test) cannot tell which ones those are.
+ */
+function drawDots(c: Ctx, face: Face, s: string, x: number, y: number, size: number, o: TextStyle): boolean {
+  const P = dotSize(size);
+  if (!P) return false;
+  const ink = inkOf(c, face, s, size, o.max);
+  const w = Math.ceil(ink.w / P) + 6;
+  const h = Math.ceil(ink.h / P) + 6;
+  const g = makeCanvas(w, h)?.getContext("2d");
+  if (!g) return false;
+  g.font = fontFor(face, s, ink.size / P);
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.direction = "rtl";
+  g.fillText(spell(face, s), w / 2, h / 2 + ink.lift / P);
+  const data = g.getImageData(0, 0, w, h)?.data;
+  if (!data) return false;
+  const on = (i: number, j: number) => i >= 0 && j >= 0 && i < w && j < h && data[(j * w + i) * 4 + 3] > 110;
+  const X = Math.round(x / P - w / 2);
+  const Y = Math.round(y / P - h / 2);
+  /** All letters, made fatter by `grow` dots, with the corners cut off. */
+  const layer = (grow: number, dy: number, col: string) => {
+    c.fillStyle = col;
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        if (!on(i, j)) continue;
+        for (let a = -grow; a <= grow; a++) {
+          const b = Math.min(grow, Math.floor(grow * 1.5) - Math.abs(a));
+          c.fillRect((X + i - b) * P, (Y + j + a + dy) * P, (b * 2 + 1) * P, P);
+        }
+      }
+    }
+  };
+  const rim = o.rim ? 1 : 0;
+  if (o.stroke) {
+    if (rim) layer(rim + 1, 1, o.stroke);
+    layer(rim + 1, 0, o.stroke);
+  }
+  if (o.rim) layer(rim, 0, o.rim);
+  layer(0, 0, o.fill ?? "#fff");
+  if (o.fill2) {
+    c.fillStyle = o.fill2;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (on(i, j) && !on(i, j + 1)) c.fillRect((X + i) * P, (Y + j) * P, P, P);
+  }
+  return true;
+}
+
 /** Draws outlined, glowing text. Its middle is on (x, y) in every font, however high or low its letters sit. */
 export function drawText(c: Ctx, face: Face, s: string, x: number, y: number, size: number, o: TextStyle = {}) {
+  if (face.dots && drawDots(c, face, s, x, y, size, o)) return;
   const ink = inkOf(c, face, s, size, o.max);
   size = ink.size;
   y += ink.lift;
@@ -197,7 +252,8 @@ export class Art {
   /** Ready-made text, centred on (x, y). Respects the current globalAlpha. */
   text(c: Ctx, s: string, x: number, y: number, size: number, o: TextStyle = {}) {
     const { px, face } = this;
-    const key = `text|${s}|${size.toFixed(1)}|${o.fill}|${o.fill2}|${o.stroke}|${o.lw}|${o.glow}`;
+    const key = `text|${s}|${size.toFixed(1)}|${o.fill}|${o.fill2}|${o.stroke}|${o.lw}|${o.glow}|${o.rim}`;
+    const dot = face.dots ? dotSize(size) : 0;
     const ready = this.items.get(key)?.cv;
     let w: number;
     let h: number;
@@ -208,7 +264,7 @@ export class Art {
       w = Math.ceil((ink.w + pad * 2) * px) / px;
       h = Math.ceil((ink.h + pad * 2) * px) / px;
     }
-    this.stamp(c, key, x - w / 2, y - h / 2, w, h, (g) => drawText(g, face, s, w / 2, h / 2, size, o));
+    this.stamp(c, key, x - w / 2, y - h / 2, w, h, (g) => drawText(g, face, s, w / 2, h / 2, size, o), dot);
   }
 }
 

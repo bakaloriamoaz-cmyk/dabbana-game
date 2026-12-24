@@ -1,5 +1,5 @@
 {
-  "name": "dabbana-game",
+  "name": "flappy-anything",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -21,6 +21,7 @@
     "@fontsource/el-messiri": "^5.3.1",
     "@fontsource/handjet": "^5.3.2",
     "@fontsource/lalezar": "^5.3.1",
+    "@fontsource/noto-kufi-arabic": "^5.3.1",
     "@fontsource/rakkas": "^5.3.1",
     "@fontsource/reem-kufi": "^5.3.1",
     "react": "19.2.6",

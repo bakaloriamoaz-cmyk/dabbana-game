@@ -79,13 +79,14 @@ export class Edges {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(above, 0, up - 1, w, 1, 0, 0, w, up - 1);
     // …losing its detail on the way
-    if (this.fade?.of !== theme.zenith) {
+    const zenith = typeof theme.zenith === "string" ? theme.zenith : theme.zenith(view);
+    if (this.fade?.of !== zenith) {
       const paint = c.createLinearGradient(0, 0, 0, up);
-      paint.addColorStop(0, `rgba(${theme.zenith},1)`);
-      paint.addColorStop(0.45, `rgba(${theme.zenith},1)`);
-      paint.addColorStop(0.8, `rgba(${theme.zenith},0.7)`);
-      paint.addColorStop(1, `rgba(${theme.zenith},0)`);
-      this.fade = { of: theme.zenith, paint };
+      paint.addColorStop(0, `rgba(${zenith},1)`);
+      paint.addColorStop(0.45, `rgba(${zenith},1)`);
+      paint.addColorStop(0.8, `rgba(${zenith},0.7)`);
+      paint.addColorStop(1, `rgba(${zenith},0)`);
+      this.fade = { of: zenith, paint };
     }
     c.fillStyle = this.fade.paint;
     c.fillRect(0, 0, w, up);

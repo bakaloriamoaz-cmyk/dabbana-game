@@ -52,7 +52,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Dabbana-Windows
+          name: Flappy-Anything-Windows
           path: desktop/release/*.exe
           if-no-files-found: error
 
@@ -88,14 +88,14 @@ jobs:
         run: |
           ./gradlew --no-daemon assembleRelease
           mkdir release
-          cp app/build/outputs/apk/release/app-release.apk "release/Dabbana-Android-$(node -p "require('../desktop/package.json').version").apk"
+          cp app/build/outputs/apk/release/app-release.apk "release/Flappy-Anything-Android-$(node -p "require('../desktop/package.json').version").apk"
           signer=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs release/*.apk | grep -m1 'SHA-256')
           echo "::notice title=Signed by::$signer"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Dabbana-Android
+          name: Flappy-Anything-Android
           path: android/release/*.apk
           if-no-files-found: error
 
@@ -112,7 +112,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: Dabbana-Android
+          name: Flappy-Anything-Android
           path: apk
 
       - name: Let the emulator use the processor directly
@@ -145,7 +145,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: Dabbana-*
+          pattern: Flappy-Anything-*
           path: files
           merge-multiple: true
 
@@ -164,13 +164,26 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
-          name: El-Dabbana El-Tayyara - latest build
+          name: Flappy Anything - latest build
           target_commitish: ${{ github.sha }}
           body: |
-            Latest build of **الدبّانة الطيّارة** (El-Dabbana El-Tayyara) for Windows and Android.
-            - `Dabbana-Android-*.apk` - Android 5 or newer: open it on the phone and allow the install.
-            - `Dabbana-Portable-*.exe` - Windows, single file, just double-click (no install).
-            - `Dabbana-Setup-*.exe` - Windows installer with desktop shortcut.
-            Works fully offline.
+            آخر نسخة من **Flappy Anything** (كان اسمها «الدبّانة الطيّارة»)، وبتشتغل من غير إنترنت:
+
+            - 📱 `Flappy-Anything-Android-*.apk`: موبايل أندرويد 5 أو أحدث. افتحه على الموبايل ووافق على التثبيت.
+            - 💻 `Flappy-Anything-Portable-*.exe`: ويندوز، ملف واحد بيشتغل من غير تثبيت.
+            - 💻 `Flappy-Anything-Setup-*.exe`: ويندوز، مثبّت بيعمل اختصار على سطح المكتب.
+
+            *Latest build for Android and Windows, fully offline.*
           files: files/*
           fail_on_unmatched_files: true
+
+      # An older name or version of the files would otherwise stay next to the new ones
+      - name: Keep only this build in the release (latest)
+        if: github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view latest --json assets --jq '.assets[].name' | while read -r name; do
+            [ -e "files/$name" ] || gh release delete-asset latest "$name" --yes
+          done

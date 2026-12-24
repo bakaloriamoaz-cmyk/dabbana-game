@@ -91,8 +91,8 @@ export default function App() {
     >
       <aside className="game-side w-64 shrink-0 flex-col justify-center gap-5 p-6 lg:flex!">
         <div>
-          <h1 className="style-font [--size:1.8rem] font-extrabold leading-tight text-amber-100 drop-shadow-[0_0_12px_rgba(255,190,110,0.6)]">
-            الدبّانة الطيّارة
+          <h1 dir="ltr" className="text-right style-font [--size:1.8rem] font-extrabold leading-tight text-amber-100 drop-shadow-[0_0_12px_rgba(255,190,110,0.6)]">
+            Flappy Anything
           </h1>
           <p className="mt-1 text-sm text-rose-100/85">عدّي بين المواسير والعمارات والكريستال والأبراج من غير ما تتخبط يا معلّم!</p>
         </div>

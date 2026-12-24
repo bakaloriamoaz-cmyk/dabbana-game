@@ -17,6 +17,8 @@ export interface Face {
   dottedZero?: boolean;
   /** The dots of its letters run together below this size, so smaller text is written in plain Cairo, and so are numbers. */
   legible?: number;
+  /** Written in square dots, see drawDots in art.ts. */
+  dots?: boolean;
   /** Corners of the outline: round for soft letters, square for pixel ones. */
   corners: CanvasLineJoin;
 }
@@ -25,6 +27,8 @@ export interface Face {
 const FALLBACK = '"Cairo","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif';
 
 export const FACES: Record<ThemeId, Face> = {
+  // plain, heavy Kufi: its straight strokes survive being turned into a few dots
+  classic: { family: "Noto Kufi Arabic", weight: 900, scale: 1, title: 1, dots: true, corners: "miter" },
   // plump and friendly, like the bird
   bird: { family: "Baloo Bhaijaan 2", weight: 800, scale: 1.1, title: 1.1, corners: "round" },
   // square Kufi, the script of old Jerusalem's inscriptions; its strokes sit well next to cross-stitch

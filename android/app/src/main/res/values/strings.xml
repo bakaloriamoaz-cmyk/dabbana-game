@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">الدبّانة الطيّارة</string>
+    <string name="app_name">Flappy Anything</string>
     <string name="old_engine">اللعبة محتاجة نسخة أحدث من Android System WebView (أو Chrome) على الموبايل ده. حدّثه من Google Play وافتح اللعبة تاني.</string>
     <string name="update">حدّث</string>
     <string name="close">اقفل</string>

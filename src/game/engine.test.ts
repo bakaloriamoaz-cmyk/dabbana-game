@@ -147,25 +147,25 @@ describe("saved data", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.5); // straight, repeatable course
     const game = newGame();
     score(game, 3);
-    expect(store.get("dabbana-best-bird")).toBe("3");
+    expect(store.get("dabbana-best-classic")).toBe("3");
     expect(store.has("dabbana-best-cairo")).toBe(false);
 
     const again = newGame();
     score(again, 1);
-    expect(store.get("dabbana-best-bird")).toBe("3");
+    expect(store.get("dabbana-best-classic")).toBe("3");
   });
 
   it("remembers the chosen style", () => {
     const game = newGame();
     game.key("ArrowRight", false);
-    expect(store.get("dabbana-theme")).toBe("palestine");
+    expect(store.get("flappy-style")).toBe("bird");
     newGame().key("ArrowRight", false);
-    expect(store.get("dabbana-theme")).toBe("cairo");
+    expect(store.get("flappy-style")).toBe("palestine");
   });
 
   it("starts even if storage is broken or blocked", () => {
-    store.set("dabbana-theme", "no-such-style");
-    store.set("dabbana-best-bird", "not a number");
+    store.set("flappy-style", "no-such-style");
+    store.set("dabbana-best-classic", "not a number");
     expect(newGame().mode).toBe("menu");
     vi.stubGlobal("localStorage", {
       getItem: () => {

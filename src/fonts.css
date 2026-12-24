@@ -18,6 +18,22 @@
 }
 
 @font-face {
+  font-family: "Noto Kufi Arabic";
+  font-weight: 900;
+  font-display: block;
+  src: url("@fontsource/noto-kufi-arabic/files/noto-kufi-arabic-arabic-900-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Noto Kufi Arabic";
+  font-weight: 900;
+  font-display: block;
+  src: url("@fontsource/noto-kufi-arabic/files/noto-kufi-arabic-latin-900-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
   font-family: "Baloo Bhaijaan 2";
   font-weight: 800;
   font-display: block;
