@@ -50,6 +50,17 @@ if adb shell dumpsys activity activities | grep -i resumedactivity | grep -q "$a
   exit 1
 fi
 
+# the next style, chosen with the arrow (where it is on a 9:20 screen), is still there after closing the app
+adb shell am start -W -n "$app/.MainActivity"
+sleep 12
+adb shell input tap $((w * 87 / 100)) $((h * 63 / 100))
+sleep 5
+adb shell am force-stop "$app"
+adb shell am start -W -n "$app/.MainActivity"
+sleep 12
+shot 6-remembers
+alive "the second start"
+
 crashes=$(adb logcat -d -b crash)
 if [[ $crashes == *"$app"* ]]; then
   echo "$crashes"
