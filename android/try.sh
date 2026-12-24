@@ -12,6 +12,7 @@ alive() {
 
 trap 'adb logcat -d > screenshots/log.txt' EXIT
 adb install -r "$1"
+adb shell settings put secure immersive_mode_confirmations confirmed # no "Viewing full screen" note over the game
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity"
 sleep 15
@@ -19,25 +20,32 @@ shot 1-menu
 alive "menu"
 
 read -r w h < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
-tap() { adb shell input tap $((w / 2)) $((h / 2)); }
-tap # start
-sleep 1
-tap # first flap
-sleep 0.3
-for _ in 1 2 3; do tap; done
-shot 2-play
-adb shell input keyevent KEYCODE_BACK
-sleep 1
-shot 3-back
-alive "after Back"
+tap="input tap $((w / 2)) $((h / 2))"
+# menu, get ready, three flaps; all in one go, before the bird falls down
+adb shell "$tap; sleep 1; $tap; sleep 0.2; $tap; sleep 0.3; $tap; screencap -p /data/local/tmp/play.png"
+adb pull /data/local/tmp/play.png screenshots/2-play.png
+alive "playing"
 
-# out to the home screen and in again
-adb shell input keyevent KEYCODE_HOME
+# out to the home screen and in again: the run waits, paused
+adb shell "$tap; sleep 0.5; $tap; sleep 1; $tap; sleep 0.2; $tap; sleep 0.2; input keyevent KEYCODE_HOME"
 sleep 2
 adb shell am start -W -n "$app/.MainActivity"
 sleep 3
-shot 4-again
-alive "after coming back"
+shot 3-again
+alive "coming back"
+
+# Back leads to the menu, and from there out of the app
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+shot 4-back
+alive "Back"
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+shot 5-left
+if adb shell dumpsys activity activities | grep -i resumedactivity | grep -q "$app"; then
+  echo "Back in the menu does not leave the app"
+  exit 1
+fi
 
 crashes=$(adb logcat -d -b crash)
 if [[ $crashes == *"$app"* ]]; then

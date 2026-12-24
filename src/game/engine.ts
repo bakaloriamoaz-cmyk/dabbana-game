@@ -117,7 +117,7 @@ export class Game {
   private hover: BtnId | null = null;
 
   /** Played with a finger: no keys to explain. */
-  private touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  private touch = /Android|iPhone|iPad/.test(navigator.userAgent) || !!window.matchMedia?.("(pointer: coarse)").matches;
 
   /**
    * `onStyle` hears the lettering of the current style, now and whenever it changes.
