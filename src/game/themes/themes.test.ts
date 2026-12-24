@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Art } from "../art";
 import { GROUND_Y, PILLAR_W, type PillarView, type Theme } from "../common";
 import { fakeContext } from "../testCanvas";
 import { createThemes } from "./index";
@@ -7,18 +8,24 @@ const pillar = (over: Partial<PillarView> = {}): PillarView => ({ id: 1, x: 100,
 
 function drawPillar(theme: Theme, p: PillarView): string[] {
   const { ctx, log } = fakeContext();
-  theme.pillar({ c: ctx, t: 100, bg: 0, flyX: 104, flyY: 300, vy: 0 }, p);
+  theme.pillar({ c: ctx, art: new Art(), t: 100, bg: 0, flyX: 104, flyY: 300, vy: 0 }, p);
   return log;
 }
 
 describe("theme list", () => {
   it("starts with the style documented as the default", () => {
-    expect(createThemes()[0].id).toBe("shaabi");
+    expect(createThemes()[0].id).toBe("bird");
   });
 
   it("has unique ids (they are the save-file keys)", () => {
     const ids = createThemes().map((th) => th.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("gives every style its own name", () => {
+    const names = createThemes().map((th) => th.label);
+    expect(new Set(names).size).toBe(names.length);
+    for (const th of createThemes()) expect(th.title.filter(Boolean).join(" ")).toBe(th.label); // the menu shows both
   });
 });
 

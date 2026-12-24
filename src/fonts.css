@@ -1,0 +1,162 @@
+/* The game's fonts: Cairo for the panels around the game, and one for each style (see src/game/fonts.ts).
+   Only the weights the game uses, and only as woff2, because the build carries them all inside one file. */
+
+@font-face {
+  font-family: "Cairo";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/cairo/files/cairo-arabic-800-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Cairo";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/cairo/files/cairo-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Baloo Bhaijaan 2";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/baloo-bhaijaan-2/files/baloo-bhaijaan-2-arabic-800-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Baloo Bhaijaan 2";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/baloo-bhaijaan-2/files/baloo-bhaijaan-2-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Reem Kufi";
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/reem-kufi/files/reem-kufi-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Reem Kufi";
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/reem-kufi/files/reem-kufi-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Aref Ruqaa";
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/aref-ruqaa/files/aref-ruqaa-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Aref Ruqaa";
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/aref-ruqaa/files/aref-ruqaa-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "El Messiri";
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/el-messiri/files/el-messiri-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "El Messiri";
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/el-messiri/files/el-messiri-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Handjet";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/handjet/files/handjet-arabic-800-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Handjet";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/handjet/files/handjet-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Rakkas";
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/rakkas/files/rakkas-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Rakkas";
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/rakkas/files/rakkas-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Lalezar";
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/lalezar/files/lalezar-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Lalezar";
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/lalezar/files/lalezar-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Blaka";
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/blaka/files/blaka-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Blaka";
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/blaka/files/blaka-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Changa";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/changa/files/changa-arabic-800-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Changa";
+  font-weight: 800;
+  font-display: block;
+  src: url("@fontsource/changa/files/changa-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}

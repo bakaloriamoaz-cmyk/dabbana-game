@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-import "@fontsource/cairo/arabic-800.css";
-import "@fontsource/cairo/latin-800.css";
+import "./fonts.css";
 import { Game } from "./game/engine";
+import { loadFonts } from "./game/fonts";
 
 const KEYS_PREVENT = new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"]);
 
 export default function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -14,10 +15,16 @@ export default function App() {
     const host = hostRef.current;
     if (!canvas || !host) return;
 
-    // make sure the bundled Cairo font is ready for the canvas text
-    void document.fonts?.load('800 24px "Cairo"', "الدبانة Abc 123").catch(() => undefined);
+    const game = new Game(canvas, ({ family, scale, legible }) => {
+      rootRef.current?.style.setProperty("--style-font", `"${family}"`);
+      rootRef.current?.style.setProperty("--style-scale", String(scale));
+      // small headings, for a font that only reads well when it is large
+      rootRef.current?.style.setProperty("--small-font", `"${legible ? "Cairo" : family}"`);
+      rootRef.current?.style.setProperty("--small-scale", String(legible ? 1 : scale));
+    });
+    // the canvas text is painted once and kept, so paint it again when the bundled fonts are ready
+    void loadFonts().then(() => game.fontReady());
 
-    const game = new Game(canvas);
     const fit = () => game.resize(host.clientWidth, host.clientHeight);
     fit();
     const ro = new ResizeObserver(fit);
@@ -59,8 +66,9 @@ export default function App() {
 
   return (
     <div
+      ref={rootRef}
       dir="rtl"
-      className="fixed inset-0 flex select-none overflow-hidden text-white"
+      className="game-root select-none text-white"
       style={{
         fontFamily: '"Cairo","Segoe UI",Tahoma,system-ui,sans-serif',
         background: "linear-gradient(180deg,#1d1840 0%,#4a2a63 45%,#b4506a 100%)",
@@ -68,13 +76,13 @@ export default function App() {
     >
       <aside className="hidden w-64 shrink-0 flex-col justify-center gap-5 p-6 lg:flex">
         <div>
-          <h1 className="text-3xl font-extrabold leading-tight text-amber-100 drop-shadow-[0_0_12px_rgba(255,190,110,0.6)]">
-            الدبانة الغتيتة
+          <h1 className="style-font [--size:1.8rem] font-extrabold leading-tight text-amber-100 drop-shadow-[0_0_12px_rgba(255,190,110,0.6)]">
+            الدبّانة الطيّارة
           </h1>
-          <p className="mt-1 text-sm text-rose-100/85">عدّي بين الستّات والشباب والشباشب في شوارع مصر من غير ما تتخبط يا معلّم!</p>
+          <p className="mt-1 text-sm text-rose-100/85">عدّي بين المواسير والعمارات والكريستال والأبراج من غير ما تتخبط يا معلّم!</p>
         </div>
-        <div className="rounded-2xl border border-white/15 bg-black/20 p-4 text-sm backdrop-blur">
-          <h2 className="mb-3 text-sm font-extrabold text-amber-200">التحكّم</h2>
+        <div className="rounded-2xl border border-white/15 bg-black/25 p-4 text-sm">
+          <h2 className="style-font style-font-small mb-3 text-amber-200">التحكّم</h2>
           <ul className="space-y-2 text-rose-50">
             <Row k="Space / ↑ / W" v="رفرفة" />
             <Row k="كليك / لمسة" v="رفرفة" />
@@ -86,17 +94,17 @@ export default function App() {
         </div>
       </aside>
 
-      <main ref={hostRef} className="flex min-w-0 flex-1 items-center justify-center p-2">
+      <main ref={hostRef} className="game-stage">
         <canvas
           ref={canvasRef}
-          className="rounded-2xl shadow-[0_0_60px_rgba(255,150,90,0.35)]"
+          className="lg:rounded-2xl lg:shadow-[0_0_36px_rgba(255,150,90,0.4)]"
           style={{ touchAction: "none" }}
         />
       </main>
 
       <aside className="hidden w-64 shrink-0 flex-col justify-center gap-5 p-6 lg:flex">
-        <div className="rounded-2xl border border-white/15 bg-black/20 p-4 text-sm backdrop-blur">
-          <h2 className="mb-3 text-sm font-extrabold text-amber-200">الميداليات</h2>
+        <div className="rounded-2xl border border-white/15 bg-black/25 p-4 text-sm">
+          <h2 className="style-font style-font-small mb-3 text-amber-200">الميداليات</h2>
           <ul className="space-y-2">
             <Medal c="#d98d52" n="برونزية" s={10} />
             <Medal c="#d5dbe6" n="فضية" s={20} />

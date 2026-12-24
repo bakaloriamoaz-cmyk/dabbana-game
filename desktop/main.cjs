@@ -11,7 +11,7 @@ function createWindow() {
     height: 840,
     minWidth: 360,
     minHeight: 560,
-    title: "الدبانة الغتيتة",
+    title: "الدبّانة الطيّارة",
     backgroundColor: "#1d1840",
     autoHideMenuBar: true,
     show: false,

@@ -1,3 +1,5 @@
+import type { Art } from "./art";
+
 // Shared constants, types and tiny canvas helpers used by the engine and all visual themes.
 
 export const W = 360;
@@ -6,14 +8,13 @@ export const GROUND_H = 88;
 export const GROUND_Y = H - GROUND_H;
 export const PILLAR_W = 64;
 export const LOOP = 720; // width of a seamlessly repeating background tile
-export const FONT = '"Cairo","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif';
 
-export type ThemeId = "shaabi" | "cairo" | "moth" | "retro" | "street";
-export type SoundProfile = "buzz" | "soft" | "chip";
+export type ThemeId = "bird" | "palestine" | "cairo" | "moth" | "retro" | "hokage" | "cartoon" | "berlin" | "madrid";
 
 /** Read-only snapshot of the game handed to the themes when drawing. */
 export interface View {
   c: CanvasRenderingContext2D;
+  art: Art; // ready-made drawings, see art.ts
   t: number; // ticks (always running)
   bg: number; // world scroll distance
   flyX: number;
@@ -60,11 +61,9 @@ export interface Theme {
     readyHint?: string;
     best?: string;
   };
-  cheers: string[];
   trail: string; // "r,g,b"
   death: string[]; // "r,g,b" list for the crash burst
   additive: boolean; // use additive blending for sparkles
-  sound: SoundProfile;
   ui: ThemeUI;
   background(v: View): void;
   pillar(v: View, p: PillarView): void;

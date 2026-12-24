@@ -5,7 +5,8 @@ import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 /** Packages whose code or font files end up inside dist/index.html. */
-const BUNDLED = ["@fontsource/cairo", "react", "react-dom", "scheduler"];
+const FONTS = ["cairo", "baloo-bhaijaan-2", "reem-kufi", "aref-ruqaa", "el-messiri", "handjet", "rakkas", "lalezar", "blaka", "changa"];
+const BUNDLED = [...FONTS.map((name) => `@fontsource/${name}`), "react", "react-dom", "scheduler"];
 
 /** The build is one self-contained file, so the licenses of what it bundles travel inside it. */
 function bundledLicenses(): Plugin {
